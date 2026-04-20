@@ -1,3 +1,5 @@
+var CACHE_TTL = 300; // 5 分钟缓存
+
 function today() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -36,16 +38,27 @@ function extractCount(data) {
   return data?.data?.viewer?.accounts?.[0]?.data?.[0]?.count || 0;
 }
 
-// KV 存储格式：{ total: number, cutoffDate: "YYYY-MM-DD" }
-// total = cutoffDate 之前的所有 PV（已固化）
-// 每次请求：实时查最近 30 天数据，返回 total + last30days
 async function getStats(env, path) {
   var KV = env.STATS_KV;
   var kvKey = 'pv:' + (path || '__site__');
-  var todayStr = today();
-  var cutoff = daysAgo(30); // 30 天前
+  var cacheKey = 'cache:' + (path || '__site__');
+  var now = Date.now();
 
-  // 读 KV
+  // 先查缓存
+  if (KV) {
+    var cached = await KV.get(cacheKey);
+    if (cached) {
+      var c = JSON.parse(cached);
+      if (now - c.ts < CACHE_TTL * 1000) {
+        return c.pv;
+      }
+    }
+  }
+
+  var todayStr = today();
+  var cutoff = daysAgo(30);
+
+  // 读 KV 累计数据
   var stored = null;
   if (KV) {
     var raw = await KV.get(kvKey);
@@ -53,7 +66,7 @@ async function getStats(env, path) {
   }
   if (!stored) stored = { total: 0, cutoffDate: cutoff };
 
-  // 如果 cutoffDate 比 30 天前还早，把中间的数据累加到 total
+  // 累加 30 天前的历史数据
   if (stored.cutoffDate < cutoff && KV) {
     var query = buildQuery(env, path, stored.cutoffDate, daysAgo(31));
     var data = await cfQuery(env, query);
@@ -62,12 +75,19 @@ async function getStats(env, path) {
     await KV.put(kvKey, JSON.stringify(stored));
   }
 
-  // 查最近 30 天的实时数据（这部分始终从 API 拿，不固化）
+  // 查最近 30 天实时数据
   var recentQuery = buildQuery(env, path, cutoff, null);
   var recentData = await cfQuery(env, recentQuery);
   var recentCount = extractCount(recentData);
 
-  return stored.total + recentCount;
+  var total = stored.total + recentCount;
+
+  // 写入缓存
+  if (KV) {
+    await KV.put(cacheKey, JSON.stringify({ ts: now, pv: total }));
+  }
+
+  return total;
 }
 
 export async function onRequestGet(context) {
@@ -86,7 +106,6 @@ export async function onRequestGet(context) {
   };
 
   try {
-    // 批量模式
     if (paths) {
       var pathList = paths.split(',').filter(Boolean).slice(0, 50);
       var results = {};
@@ -96,7 +115,6 @@ export async function onRequestGet(context) {
       return Response.json(results, { headers: headers });
     }
 
-    // 单页模式
     var pv = await getStats(env, path || '/');
     return Response.json({ path: path || '/', pageviews: pv }, { headers: headers });
   } catch (err) {

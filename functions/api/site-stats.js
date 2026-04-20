@@ -1,3 +1,5 @@
+var CACHE_TTL = 300; // 5 分钟缓存
+
 function today() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -44,10 +46,28 @@ export async function onRequestGet(context) {
 
   var KV = env.STATS_KV;
   var kvKey = 'pv:__site__';
-  var todayStr = today();
-  var cutoff = daysAgo(30);
+  var cacheKey = 'cache:__site__';
+  var now = Date.now();
+
+  var headers = {
+    'Cache-Control': 'public, max-age=300',
+    'Access-Control-Allow-Origin': '*',
+  };
 
   try {
+    // 先查缓存
+    if (KV) {
+      var cached = await KV.get(cacheKey);
+      if (cached) {
+        var c = JSON.parse(cached);
+        if (now - c.ts < CACHE_TTL * 1000) {
+          return Response.json({ total_pageviews: c.pv }, { headers: headers });
+        }
+      }
+    }
+
+    var cutoff = daysAgo(30);
+
     var stored = null;
     if (KV) {
       var raw = await KV.get(kvKey);
@@ -55,7 +75,7 @@ export async function onRequestGet(context) {
     }
     if (!stored) stored = { total: 0, cutoffDate: cutoff };
 
-    // 累加 cutoffDate ~ 30天前 的历史数据
+    // 累加历史数据
     if (stored.cutoffDate < cutoff && KV) {
       var query = buildSiteQuery(env, stored.cutoffDate, daysAgo(31));
       var data = await cfQuery(env, query);
@@ -64,19 +84,19 @@ export async function onRequestGet(context) {
       await KV.put(kvKey, JSON.stringify(stored));
     }
 
-    // 查最近 30 天实时数据
+    // 最近 30 天实时
     var recentQuery = buildSiteQuery(env, cutoff, null);
     var recentData = await cfQuery(env, recentQuery);
     var recentCount = extractCount(recentData);
 
-    return Response.json({
-      total_pageviews: stored.total + recentCount,
-    }, {
-      headers: {
-        'Cache-Control': 'public, max-age=300',
-        'Access-Control-Allow-Origin': '*',
-      },
-    });
+    var total = stored.total + recentCount;
+
+    // 写入缓存
+    if (KV) {
+      await KV.put(cacheKey, JSON.stringify({ ts: now, pv: total }));
+    }
+
+    return Response.json({ total_pageviews: total }, { headers: headers });
   } catch (err) {
     return Response.json({ error: err.message }, { status: 500 });
   }
