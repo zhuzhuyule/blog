@@ -6,7 +6,7 @@ avatar = "img/profile-picture.png"
 # 头像放在 assets/img/ 目录下（Hugo resources.GetMatch 需要）
 
 # Cloudflare Web Analytics — 填入你的 beacon token
-cloudflareAnalytics = "92b26919db6840e0bb00a009f20fec0e"
+cloudflareAnalytics = "050863d31edb49fd826de52b35dd7e21"
 
 favicon = "icons/favicon.ico"
 
