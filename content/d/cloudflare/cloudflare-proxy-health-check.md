@@ -1,11 +1,11 @@
---
+---
 title: "Cloudflare 转发与健全检测配置指南"
 date: 2026-04-16
 description: "涵盖 Cloudflare 的转发功能、健康检查/监控，以及如何结合 Hugo 文档系统进行转发和健全检测的完整配置示例"
 categories: ["Cloudflare"]
 tags: ["Cloudflare", "转发", "健康检查", "监控", "DNS"]
 draft: false
---
+---
 
 # Cloudflare 转发与健全检测配置指南
 
@@ -120,7 +120,7 @@ resources:
 # deploy-cloudflare.sh
 
 # 1. 构建 Hugo 站点
-hugo --minify
+hugo ---minify
 
 # 2. 生成 Cloudflare DNS 配置
 cat > resources/_gen/cloudflare-dns.json <<EOF
@@ -138,7 +138,7 @@ cat > resources/_gen/cloudflare-dns.json <<EOF
 EOF
 
 # 3. 推送并部署
-cf workers deploy --name blog
+cf workers deploy ---name blog
 ```
 
 ### 在 Hugo 构建中集成
