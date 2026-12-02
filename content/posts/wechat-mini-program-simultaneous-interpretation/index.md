@@ -4,6 +4,10 @@ date: 2026-12-02
 description: "用官方微信同声传译插件（WechatSI）在原生小程序与 uni-app 中零后端实现中英文人声朗读，整理正确的插件 AppID、UTF-8 字节分段、单例播放器防重音与 -10002 排错。"
 categories: ["前端"]
 tags: ["微信小程序", "语音合成", "TTS", "uni-app"]
+tldr:
+  - "微信同声传译插件（WechatSI，AppID wx069ba97219f66d99，版本 0.3.5）支持免后端免费朗读，但仅限 zh_CN / en_US 固定默认音色，需多音色或调语速请直接上云 TTS。"
+  - "textToSpeech 单次限 1000 UTF-8 字节（约 330 汉字），须按标点与字节数卡在 900 字节内分段队列播放，并用单例 InnerAudioContext + sessionId 防连点叠音，退出时调 destroySpeaker()。"
+  - "真机避坑：res.filename 临时链接不可持久化缓存；报错 -10002 多为非法控制字符或语种参数异常；iOS 静音键下发声需配置 obeyMuteSwitch: false。"
 ---
 
 ![微信小程序同声传译分段朗读链路](wechatsi-tts-flow.png "WechatSI 文本清洗、UTF-8 字节切分与单例 InnerAudioContext 播放链路")

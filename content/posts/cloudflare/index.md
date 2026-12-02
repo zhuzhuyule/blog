@@ -4,6 +4,10 @@ date: 2026-12-02
 description: "厘清 Cloudflare 橙云回源、Standalone Health Checks、Load Balancing Monitor 与免费 Workers 故障转移的真实边界，拆解 /health 探活防假绿、源站放行与零缓存切流等实操细节。"
 categories: ["DevOps"]
 tags: ["Cloudflare", "Workers", "负载均衡", "健康检查", "高可用"]
+tldr:
+  - "先分清边界：Standalone Health Checks 只做探活告警不会切流，自动故障转移需走官方 Load Balancing + Monitor（$5/月起）或免费 Cloudflare Workers 边缘脚本。"
+  - "Workers 免费主备切流仅对 GET/HEAD 幂等请求在超时或 5xx 时切往备源，避免对 POST 写操作重放引发双写，回退只需在 Workers Routes 移除子域名绑定。"
+  - "探活防假绿三要点：暴露轻量 /health 校验正文 expected_body（勿用纯 TCP）、为 /health 关闭源站限流防 429 误杀、响应头必带 Cache-Control: no-store 防边缘缓存。"
 ---
 
 ![Cloudflare 边缘回源与健康检查故障转移架构](cf-health-failover.png "Cloudflare 边缘回源、定期探活与主备自动切换架构")
