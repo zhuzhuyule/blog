@@ -1,0 +1,25 @@
+# HTML 页面：始终校验最新内容，保证文章更新与跨文档过渡一致
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# 带内容指纹的 CSS、字体、头像与 WebP 静态资产：1 年不可变强缓存（二次访问零 304 往返）
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/img/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/posts/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+
+/posts/*/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+
+# 站内搜索索引：5 分钟新鲜 + 24 小时后台刷新
+/index.json
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400

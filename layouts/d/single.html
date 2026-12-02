@@ -50,7 +50,7 @@
       </div>
     </div>
 
-    <section>{{ .Content | emojify }}</section>
+    <section class="article-prose">{{ .Content | emojify }}</section>
 
     {{/* 上一篇 / 下一篇 */}}
     {{ if or .PrevInSection .NextInSection }}
@@ -84,9 +84,12 @@
   </article>
 
   {{ if .TableOfContents }}
-  <aside class="toc-sidebar">
+  <aside class="toc-sidebar" aria-label="文章目录">
     <nav class="toc-nav" id="toc-nav">
-      <h3 class="toc-heading">目录</h3>
+      <div class="toc-head-row">
+        <h2 class="toc-heading">文章目录</h2>
+        <span class="toc-progress-pct" id="toc-progress-pct">0%</span>
+      </div>
       {{ .TableOfContents }}
     </nav>
   </aside>

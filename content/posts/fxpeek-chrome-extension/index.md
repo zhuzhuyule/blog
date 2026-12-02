@@ -4,15 +4,19 @@ date: 2026-12-02
 description: "用纯原生 JS 与 CSS 写一个零依赖 Manifest V3 汇率扩展 FxPeek，记录最小权限取舍、裸 ¥ 消歧、无障碍双轨去重、水合自愈与无抖动拖拽缩放等真实工程细节。"
 categories: ["工具"]
 tags: ["Chrome 扩展", "Manifest V3", "JavaScript", "开源", "FxPeek"]
+tldr:
+  - "**核心取舍**：纯原生 JS + CSS 实现 `444 KB` 零依赖 Manifest V3 汇率扩展，只申请 `storage` + `alarms` 最小权限，放弃 `tabs` / `cookies` 与前端框架。"
+  - "**四个硬骨头解法**：四层上下文消歧解决裸 `¥` 误判；相邻兄弟节点比对过滤无障碍双轨重复标价；水合擦除触发自愈重挂；拖拽缩放改用 `screenX` 消除视口抖动。"
+  - "**已知边界**：纯本地 DOM 扫描不覆盖 Canvas / 图片内价格；Frankfurter 缺失的 7 种非 ECB 币种改由本地 `fx-pin-snapshots` 快照兜底，严格 0 次多余外网请求。"
 ---
 
-![FxPeek 在 Google One 定价页自动折算 Google AI Pro 价格并展开即时浮卡](google-ai-pro-demo.png "Google One 实景：US$1.99 / US$9.99 / US$19.99 自动挂出人民币微标，点击 Google AI Pro 微标展开即时折算浮卡")
+![FxPeek 在 Google One 定价页自动折算 Google AI 方案价格](google-ai-pro-demo.png "Google One 实景：$4.99 / $19.99 / $99.99 自动挂出人民币微标，点击微标即可展开即时折算浮卡")
 
 挑海外 VPS、看 Google AI Pro 这类美元订阅，或者算日区和土区会员价时，你总得切出去算汇率。开计算器、搜实时汇率、敲数字，一页十几个套餐来回切几趟，思路早就碎了。
 
 老问题。我顺手翻过几款现成插件——要么塞进一整套前端框架动辄几兆，要么装上就伸手要 `tabs`、`cookies` 和浏览历史权限。一个只干换算的小工具，不该背这么重的壳。
 
-于是用纯原生 JS 和 CSS 写了 [FxPeek](https://github.com/zhuzhuyule/FxPeek)，基于 [Manifest V3](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)，按 [MIT License](https://opensource.org/license/mit) 开源。打开上面这种 Google One 方案页时，`US$19.99/月` 下方会自动挂出目标币种微标，点一下即可展开折算浮卡并同步到扩展弹窗。
+于是用纯原生 JS 和 CSS 写了 [FxPeek](https://github.com/zhuzhuyule/FxPeek)，基于 [Manifest V3](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)，按 [MIT License](https://opensource.org/license/mit) 开源。打开上面这种 Google One 方案页时，`$19.99/mo` 旁会自动挂出目标币种微标，点一下即可展开折算浮卡并同步到扩展弹窗。
 
 这篇文章不念说明书，只拆从 v1.3.0 磨到 v1.6.1 的真实取舍和踩坑记录。
 

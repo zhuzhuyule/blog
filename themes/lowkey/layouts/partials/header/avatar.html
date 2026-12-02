@@ -1,14 +1,16 @@
 {{ $avatar := resources.GetMatch .Site.Params.avatar }}
-{{ $tiny := ($avatar.Fill "40x40 q90") }}
+{{ $tiny := ($avatar.Fill "80x80 webp q85") }}
 
-<div class="flex-none w-10 h-10 rounded-full overflow-hidden">
-  <a href="/">
+<div class="flex-none w-9 h-9 rounded-full overflow-hidden border border-[#e5e3dc] bg-white">
+  <a href="/" class="block w-full h-full">
     <img
-      srcset="{{- with $tiny.RelPermalink -}}{{.}} 40w{{- end -}}"
-      src="{{ $avatar.RelPermalink }}"
-      width="40"
-      height="40"
+      src="{{ $tiny.RelPermalink }}"
+      width="36"
+      height="36"
+      decoding="async"
+      fetchpriority="high"
       alt="{{ .Site.Title }}"
+      class="w-full h-full object-cover"
     />
   </a>
 </div>

@@ -1,33 +1,40 @@
 <header class="header-wrap">
-  {{/* 移动端：头像+名字+BIO 居中，左侧返回（非首页），右侧汉堡 */}}
-  <div class="sm:hidden flex flex-col items-center w-full relative py-2">
-    <a href="/" class="flex flex-col items-center gap-1.5 no-underline">
+  {{/* 移动端：左侧头像+标题，右侧搜索+汉堡菜单 */}}
+  <div class="sm:hidden flex items-center justify-between w-full">
+    <a href="/" class="flex items-center gap-2.5 no-underline">
       {{ $avatar := resources.GetMatch .Site.Params.avatar }}
-      {{ $tiny := ($avatar.Fill "48x48 q90") }}
-      <div class="w-12 h-12 rounded-full overflow-hidden">
-        <img src="{{ $tiny.RelPermalink }}" width="48" height="48" alt="{{ .Site.Title }}" />
+      {{ $tiny := ($avatar.Fill "80x80 webp q85") }}
+      <div class="w-9 h-9 rounded-full overflow-hidden border border-[#e5e3dc] shrink-0 bg-white">
+        <img src="{{ $tiny.RelPermalink }}" width="36" height="36" decoding="async" fetchpriority="high" alt="{{ .Site.Title }}" class="w-full h-full object-cover" />
       </div>
-      <span class="text-base font-bold text-gray-800 dark:text-gray-100">{{ .Site.Title }}</span>
+      <div class="flex flex-col leading-tight">
+        <span class="text-sm font-semibold text-zinc-900">{{ .Site.Title }}</span>
+        {{ with site.Params.description }}
+        <span class="text-[11px] text-zinc-400 cursor-default" ondblclick="location.href='/d/'">{{ . }}</span>
+        {{ end }}
+      </div>
     </a>
-    {{ with site.Params.description }}
-    <span class="text-xs text-gray-400 dark:text-gray-500 mt-0.5 cursor-default" ondblclick="location.href='/d/'">{{ . }}</span>
-    {{ end }}
-    {{/* 移动端返回按钮已移除，通过导航菜单中的"首页"链接回首页 */}}
-    {{/* 右侧汉堡菜单 */}}
-    <button onclick="toggleMobileMenu()" class="nav-icon-btn absolute right-0 top-1/2 -translate-y-1/2" aria-label="菜单">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-      </svg>
-    </button>
+    <div class="flex items-center gap-1">
+      <button onclick="openSearch()" type="button" class="nav-icon-btn" aria-label="搜索">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+      </button>
+      <button onclick="toggleMobileMenu()" type="button" class="nav-icon-btn" aria-label="菜单">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+    </div>
   </div>
 
-  {{/* 桌面端：左右布局 */}}
+  {{/* 桌面端：左侧刊头品牌，右侧导航与工具 */}}
   <div class="hidden sm:flex items-center gap-3">
     {{ partial "header/avatar" . }}
-    <div class="flex flex-col">
+    <div class="flex flex-col leading-tight">
       {{ partial "header/title" . }}
       {{ with site.Params.description }}
-      <span class="text-xs text-gray-400 dark:text-gray-500 cursor-default" ondblclick="location.href='/d/'">{{ . }}</span>
+      <span class="text-xs text-zinc-400 mt-0.5 cursor-default" ondblclick="location.href='/d/'">{{ . }}</span>
       {{ end }}
     </div>
   </div>
@@ -36,11 +43,18 @@
   </div>
 </header>
 
-{{/* 移动端侧边栏 - 无头像 */}}
+{{/* 移动端抽屉菜单（严格浅色明皮） */}}
 <div id="mobile-overlay" class="mobile-overlay" onclick="toggleMobileMenu()"></div>
-<aside id="mobile-menu" class="mobile-menu">
-  {{/* 第一行：导航（3个） */}}
-  <div class="flex justify-center gap-2 px-4 pt-5 pb-1">
+<aside id="mobile-menu" class="mobile-menu" aria-label="移动端菜单">
+  <div class="flex items-center justify-between px-4 py-3.5 border-b border-[#e5e3dc]">
+    <span class="text-xs font-mono uppercase tracking-wider text-zinc-400">Navigation</span>
+    <button onclick="toggleMobileMenu()" type="button" class="nav-icon-btn" aria-label="关闭菜单">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+  </div>
+  <div class="flex flex-wrap gap-2 px-4 pt-4 pb-3">
     {{ $currentPage := . }}
     {{ range site.Menus.main }}
     {{- $menu_item_url := (cond (strings.HasSuffix .URL "/") .URL (printf "%s/" .URL) ) | absLangURL }}
@@ -53,31 +67,18 @@
     </a>
     {{ end }}
     {{ end }}
-  </div>
-  {{/* 第二行：搜索 + 主题（2个） */}}
-  <div class="flex justify-center gap-2 px-4 pb-3">
-    <button onclick="mobileSearch()" class="mobile-chip" aria-label="搜索">
-      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+    <button onclick="mobileSearch()" type="button" class="mobile-chip" aria-label="搜索">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
       </svg>
       搜索
-    </button>
-    <button onclick="cycleTheme()" class="mobile-chip" aria-label="主题">
-      <span class="theme-state-icon" data-theme="light">{{ partial "utils/icon" "sun" }}</span>
-      <span class="theme-state-icon" data-theme="dark">{{ partial "utils/icon" "moon" }}</span>
-      <span class="theme-state-icon" data-theme="auto">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-        </svg>
-      </span>
-      主题
     </button>
   </div>
   {{/* TOC 区域：flex-1 填满剩余空间，内容可滚动 */}}
   <div id="mobile-toc" class="hidden flex-1 min-h-0 flex flex-col">
-    <hr class="mx-4 border-gray-200 dark:border-gray-700">
+    <div class="mx-4 border-t border-[#e5e3dc]"></div>
     <div class="px-4 py-3 flex-1 overflow-y-auto">
-      <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">目录</h4>
+      <h4 class="text-[11px] font-mono font-semibold uppercase tracking-wider text-zinc-400 mb-2">目录 · TOC</h4>
       <div id="mobile-toc-content" class="mobile-toc-list"></div>
     </div>
   </div>

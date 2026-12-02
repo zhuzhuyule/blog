@@ -1,29 +1,86 @@
-{{ define "main" }} 
+{{ define "main" }}
 
-<div class="flex flex-col gap-1">
-  <h1 class="title-small">
-    {{ if .Params.header }}
-      {{ .Params.header }}
-    {{ else }}
-      {{ .Title }}
+{{ $allPosts := where site.RegularPages "Section" "posts" }}
+{{ $terms := .Data.Terms.Alphabetical }}
+
+<div class="subpage-shell archive-shell">
+  <header class="subpage-header">
+    <div class="subpage-eyebrow">TAXONOMY &amp; CHRONOLOGICAL LEDGER</div>
+    <h1 class="subpage-title">
+      {{ if eq .Data.Plural "categories" }}分类与文章索引{{ else if eq .Data.Plural "tags" }}标签索引{{ else }}{{ .Title }}{{ end }}
+    </h1>
+    <p class="subpage-lead">点击分类可即时筛选下方编年目录，也可进入独立分类归档页浏览摘要视图。</p>
+  </header>
+
+  {{/* 分类筛选栏 */}}
+  <section class="archive-filter-bar" aria-label="分类筛选">
+    <button type="button" class="archive-filter-chip active" data-filter="all" onclick="filterArchiveLedger('all', this)">
+      <span>全部文章</span>
+      <span class="archive-filter-count">{{ len $allPosts }}</span>
+    </button>
+    {{ range .Pages }}
+    {{ if gt (len .Pages) 0 }}
+    <button type="button" class="archive-filter-chip" data-filter="{{ .LinkTitle }}" onclick="filterArchiveLedger('{{ .LinkTitle }}', this)">
+      <span>{{ .LinkTitle }}</span>
+      <span class="archive-filter-count">{{ len .Pages }}</span>
+    </button>
     {{ end }}
-  </h1>
+    {{ end }}
+  </section>
 
-  {{ with .Content }}
-    {{ . }}
-  {{ end }}
+  {{/* 按年份分组的编年索引账本 */}}
+  <section class="archive-ledger" id="archive-ledger">
+    {{ range ($allPosts.GroupByDate "2006") }}
+    <div class="archive-year-group" data-year-group>
+      <div class="archive-year-head">
+        <h2 class="archive-year-title">{{ .Key }}</h2>
+        <span class="archive-year-line"></span>
+        <span class="archive-year-count">{{ len .Pages }} 篇</span>
+      </div>
+
+      <div class="archive-rows">
+        {{ range $idx, $post := .Pages }}
+        {{ $cats := slice }}
+        {{ range ($post.GetTerms "categories") }}{{ $cats = $cats | append .LinkTitle }}{{ end }}
+        <article class="archive-row" data-categories="{{ delimit $cats "," }}">
+          <time class="archive-row-date" datetime="{{ $post.Date.Format "2006-01-02" }}">{{ $post.Date.Format "01-02" }}</time>
+          <a href="{{ $post.RelPermalink }}" class="archive-row-title">{{ $post.Title }}</a>
+          <span class="archive-row-leader" aria-hidden="true"></span>
+          <div class="archive-row-meta">
+            {{ range ($post.GetTerms "categories") }}
+            <a href="{{ .RelPermalink }}" class="post-tag">{{ .LinkTitle }}</a>
+            {{ end }}
+            <span class="archive-row-read">{{ $post.ReadingTime }} min</span>
+          </div>
+        </article>
+        {{ end }}
+      </div>
+    </div>
+    {{ end }}
+  </section>
 </div>
 
-<section class="pt-4 flex flex-col gap-10">
-  <ul class="taxonomy-list">
-    {{ range $index, $pages := .Pages }} 
-      <li>
-        <a href="{{ .RelPermalink }}">
-          {{ .Title }} ({{ len .Pages }})
-        </a>
-      </li>
-    {{ end }}
-  </ul>
-</section>
+<script>
+function filterArchiveLedger(cat, btn) {
+  document.querySelectorAll('.archive-filter-chip').forEach(function(el) {
+    el.classList.remove('active');
+  });
+  if (btn) btn.classList.add('active');
+
+  document.querySelectorAll('#archive-ledger .archive-row').forEach(function(row) {
+    var cats = (row.getAttribute('data-categories') || '').split(',');
+    var show = cat === 'all' || cats.indexOf(cat) !== -1;
+    row.style.display = show ? '' : 'none';
+  });
+
+  document.querySelectorAll('#archive-ledger [data-year-group]').forEach(function(group) {
+    var visibleRows = Array.prototype.filter.call(
+      group.querySelectorAll('.archive-row'),
+      function(r) { return r.style.display !== 'none'; }
+    );
+    group.style.display = visibleRows.length ? '' : 'none';
+  });
+}
+</script>
 
 {{ end }}

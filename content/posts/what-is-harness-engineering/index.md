@@ -4,6 +4,10 @@ date: 2026-04-15
 description: "三年时间，我们与 AI 协作的方式经历了三次本质跃迁。从精心雕琢每一句提示词，到系统化管理上下文信息，再到为自主 Agent 构建完整的驾驭体系。这不是概念堆砌，而是 AI 能力升级倒逼出来的工程演进。"
 categories: ["思考"]
 tags: ["AI", "Harness Engineering", "Agent", "工程方法论"]
+tldr:
+  - "**三次跃迁本质**：AI 协作从 `Prompt Engineering`（雕琢怎么问）→ `Context Engineering`（精准喂信息）→ `Harness Engineering`（搭建让 Agent 自主可控运转的工程体系）。"
+  - "**核心公式与机制**：`Agent = Model + Harness`——当模型能力足够强，决定交付上限的不再是单句提示词，而是架构边界、自动化测试、Lint 规则与 CI/CD 反馈环。"
+  - "**落地启示**：人类工程师的角色正从逐行手写代码，转向设计约束护栏与验证闭环，让自主 Agent 在可控轨道上规模化产出。"
 ---
 
 ![Harness Engineering 封面配图](cover.png)

@@ -3,8 +3,38 @@
 <meta charset="UTF-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="view-transition" content="same-origin" />
 
-<title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }}{{ end }}</title>
+<script type="speculationrules">
+{
+  "prerender": [
+    {
+      "where": {
+        "and": [
+          { "href_matches": "/posts/*" },
+          { "not": { "href_matches": "/dl/*" } },
+          { "not": { "href_matches": "/api/*" } }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ],
+  "prefetch": [
+    {
+      "where": {
+        "and": [
+          { "href_matches": "/*" },
+          { "not": { "href_matches": "/dl/*" } },
+          { "not": { "href_matches": "/api/*" } }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ]
+}
+</script>
+
+<title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} · {{ .Site.Title }}{{ end }}</title>
 <meta
   name="description"
   content="{{ if .IsPage }}{{ or .Params.description .Summary }}{{ else if .IsHome }}{{ .Site.Params.description }}{{ else if .IsNode }}{{ or .Params.description .Summary }}{{ end }}"
@@ -38,36 +68,25 @@
 
 <script>
 (function(){
-  var t = sessionStorage.getItem('theme') || 'auto';
-  var dark = t === 'dark' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  if (dark) document.documentElement.classList.add('dark');
-  document.documentElement.setAttribute('data-theme-mode', t);
+  var root = document.documentElement;
+  root.classList.remove('dark');
+  root.setAttribute('data-theme-mode', 'light');
 
-  var w = sessionStorage.getItem('siteWidth');
-  if (w) document.documentElement.style.setProperty('--site-width', w + 'px');
+  /* 三级页面宽度：1档(980px) / 2档默认(1180px) / 3档宽屏(1420px) */
+  var tierMap = { 1: '980px', 2: '1180px', 3: 'min(1420px, calc(100vw - 32px))' };
+  var tier = parseInt(localStorage.getItem('blogWidthTier'), 10);
+  if (tier !== 1 && tier !== 2 && tier !== 3) tier = 2;
+  root.setAttribute('data-width-tier', String(tier));
+  root.style.setProperty('--site-width', tierMap[tier]);
 })();
 </script>
-<style>
-  .theme-state-icon { display: none !important; }
-  [data-theme-mode="light"] .theme-state-icon[data-theme="light"],
-  [data-theme-mode="dark"] .theme-state-icon[data-theme="dark"],
-  [data-theme-mode="auto"] .theme-state-icon[data-theme="auto"] { display: inline-flex !important; }
-</style>
 
 {{ if .Site.Config.Services.GoogleAnalytics.ID }}
-<!-- Google Analytics -->
-<script
-  defer
-  src="https://www.googletagmanager.com/gtag/js?id={{ .Site.Config.Services.GoogleAnalytics.ID }}"
-></script>
+<script defer src="https://www.googletagmanager.com/gtag/js?id={{ .Site.Config.Services.GoogleAnalytics.ID }}"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
-  function gtag() {
-    dataLayer.push(arguments);
-  }
+  function gtag() { dataLayer.push(arguments); }
   gtag('js', new Date());
-
   gtag('config', '{{ .Site.Config.Services.GoogleAnalytics.ID }}');
 </script>
-<!-- End Google Analytics -->
 {{ end }}

@@ -1,23 +1,39 @@
 {{- $src := .Destination -}}
 {{- $alt := .Text -}}
 {{- $title := .Title -}}
+{{- $isFirst := eq .Ordinal 0 -}}
 {{- $img := .Page.Resources.GetMatch $src -}}
-{{- if $img -}}
+{{- if and $img (ne $img.MediaType.SubType "svg") -}}
 {{- $maxWidth := 1200 -}}
-{{- $quality := 85 -}}
+{{- $full := $img -}}
 {{- if gt $img.Width $maxWidth -}}
-{{- $img = $img.Resize (printf "%dx q%d" $maxWidth $quality) -}}
+  {{- $full = $img.Resize (printf "%dx webp q85" $maxWidth) -}}
 {{- else -}}
-{{- $img = $img.Process (printf "q%d" $quality) -}}
+  {{- $full = $img.Process "webp q85" -}}
 {{- end -}}
-{{- $small := $img -}}
-{{- if gt $img.Width 600 -}}
-{{- $small = $img.Resize (printf "600x q%d" $quality) -}}
+{{- $small := $full -}}
+{{- if gt $full.Width 640 -}}
+  {{- $small = $img.Resize "640x webp q82" -}}
 {{- end -}}
-<figure>
-<img src="{{ $img.RelPermalink }}" srcset="{{ $small.RelPermalink }} 600w, {{ $img.RelPermalink }} {{ $img.Width }}w" sizes="(max-width: 640px) 100vw, (max-width: 1200px) 80vw, 1200px" alt="{{ $alt }}" width="{{ $img.Width }}" height="{{ $img.Height }}" loading="lazy"{{ with $title }} title="{{ . }}"{{ end }} />
-{{- with $title }}<figcaption>{{ . }}</figcaption>{{ end -}}
+{{- $lqip := $img.Resize "28x webp q20" -}}
+{{- $lqipStyle := printf "--lqip: url('data:image/webp;base64,%s');" ($lqip.Content | base64Encode) -}}
+{{- $shellStyle := printf "aspect-ratio: %d / %d; width: min(100%%, %dpx);" $full.Width $full.Height $full.Width -}}
+<figure class="article-figure">
+  <span class="lqip-shell article-img-shell" style="{{ $shellStyle | safeCSS }}">
+    <span class="lqip-skeleton" aria-hidden="true"></span>
+    <span class="lqip-backdrop" style="{{ $lqipStyle | safeCSS }}" aria-hidden="true"></span>
+    <img src="{{ $full.RelPermalink }}" srcset="{{ $small.RelPermalink }} {{ $small.Width }}w, {{ $full.RelPermalink }} {{ $full.Width }}w" sizes="(max-width: 640px) 100vw, (max-width: 1200px) 80vw, 920px" alt="{{ $alt }}" width="{{ $full.Width }}" height="{{ $full.Height }}" loading="{{ if $isFirst }}eager{{ else }}lazy{{ end }}" fetchpriority="{{ if $isFirst }}high{{ else }}auto{{ end }}" decoding="async" data-lqip="true" onload="this.parentElement.classList.add('is-loaded')" onerror="this.parentElement.classList.add('is-loaded')"{{ with $title }} title="{{ . }}"{{ end }} />
+  </span>
+  {{- with $title }}<figcaption>{{ . }}</figcaption>{{ end -}}
 </figure>
 {{- else -}}
-<img src="{{ $src }}" alt="{{ $alt }}" loading="lazy"{{ with $title }} title="{{ . }}"{{ end }} />
+{{- $url := $src -}}
+{{- if $img }}{{- $url = $img.RelPermalink -}}{{- end -}}
+<figure class="article-figure">
+  <span class="lqip-shell article-img-shell lqip-shell-plain">
+    <span class="lqip-skeleton" aria-hidden="true"></span>
+    <img src="{{ $url }}" alt="{{ $alt }}" loading="{{ if $isFirst }}eager{{ else }}lazy{{ end }}" fetchpriority="{{ if $isFirst }}high{{ else }}auto{{ end }}" decoding="async" data-lqip="true" onload="this.parentElement.classList.add('is-loaded')" onerror="this.parentElement.classList.add('is-loaded')"{{ with $title }} title="{{ . }}"{{ end }} />
+  </span>
+  {{- with $title }}<figcaption>{{ . }}</figcaption>{{ end -}}
+</figure>
 {{- end -}}

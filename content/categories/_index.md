@@ -1,8 +1,4 @@
 ---
-title: "Categories"
+title: "分类与文章索引"
 draft: false
-type: taxonomies
-layout: "home"
 ---
-
-Our Categories Collection

@@ -3,28 +3,29 @@
 {{ $pages := .Pages }}
 {{ $paginator := .Paginate $pages }}
 
-<div class="flex flex-col gap-1">
-  <h1 class="text-2xl font-extrabold">
+<div class="section-bar mb-6">
+  <h1 class="title-small m-0">
     {{ if .Params.header }}
       {{ .Params.header }}
     {{ else }}
       {{ .Title }}
-      {{ end }}
-    </h1>
-  
-  {{ with .Content }}
-    {{ . }}
-  {{ end }}
+    {{ end }}
+  </h1>
+  <span class="section-bar-meta">{{ printf "%02d" (len $pages) }} ITEMS</span>
 </div>
 
-<section class="flex flex-col gap-10">
-  {{ range $index, $pages := $paginator.Pages }}
-    {{ partial "list/default" . }}
+{{ with .Content }}
+<div class="article-prose mb-6">{{ . }}</div>
+{{ end }}
+
+<section class="post-list">
+  {{ range $index, $page := $paginator.Pages }}
+    {{ partial "list/default" (dict "page" $page "isFirst" (eq $index 0)) }}
   {{ end }}
 </section>
 
 {{ if gt $paginator.TotalPages 1 }}
-  {{ partial "list/pagination" . }}
+  <div class="mt-10">{{ partial "list/pagination" . }}</div>
 {{ end }}
 
 {{ end }}

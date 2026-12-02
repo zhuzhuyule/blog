@@ -15,12 +15,17 @@ user_invocable: true
 - 确认 `.env.blog` 存在（不存在则创建，参考 `/write-post`）
 - 确认 `.gitignore` 包含 `.env.blog`、`.dev.vars`、`.wrangler/`
 
-### 2. 检查待发布的文章
+### 2. 检查待发布的文章（含 KISS `tldr:` 硬门禁）
 
 - `git status` 查看变更
 - 确认 `content/posts/` 下有新增或修改的文章
-- 检查 frontmatter 完整性（title、date、categories）
-- 确认没有 `draft: true`
+- 运行静态门禁脚本（自动核验 `title / date / categories / tldr(>=2条非空)`、无 `draft: true`、同目录图片全部存在）：
+
+```bash
+npm run check
+```
+
+**任一文章报 `FAIL`（例如漏填 KISS `tldr:`）必须先补齐再继续发布，严禁跳过。**
 
 ### 3. 封面图检查
 

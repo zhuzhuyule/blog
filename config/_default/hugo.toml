@@ -4,6 +4,7 @@ theme = "lowkey"
 title = 'Zac'
 languageCode = 'zh-CN'
 defaultContentLanguage = 'zh'
+hasCJKLanguage = true
 enableRobotsTXT = true
 summaryLength = 15
 paginate = 5
@@ -21,7 +22,7 @@ paginate = 5
     lineNumbersInTable = false
     noClasses = true
     noHl = false
-    style = 'dracula'
+    style = 'github'
     tabWidth = 4
   [markup.tableOfContents]
     startLevel = 2

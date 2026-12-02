@@ -1,35 +1,35 @@
-<footer class="py-8 flex flex-col items-center gap-4">
-    <div>
-        <ul class="flex justify-center gap-4">
-            {{ with site.Params.social.github }}
-            <li>
-                <a href="{{ . }}" target="_blank" rel="me noopener noreferrer" aria-label="GitHub">
-                    <span class="w-5 h-5">{{ partial "utils/icon" "github" }}</span>
-                </a>
-            </li>
-            {{ end }}
-            {{ with site.Params.social.twitter }}
-            <li>
-                <a href="{{ . }}" target="_blank" rel="me noopener noreferrer" aria-label="X (Twitter)">
-                    <span class="w-5 h-5">{{ partial "utils/icon" "x" }}</span>
-                </a>
-            </li>
-            {{ end }}
-            {{ with site.Params.social.email }}
-            <li>
-                <a href="{{ . }}" target="_blank" rel="me noopener noreferrer" aria-label="Email">
-                    <span class="w-5 h-5">{{ partial "utils/icon" "email" }}</span>
-                </a>
-            </li>
-            {{ end }}
-            {{ if site.Params.social.rss }}
-            <li>
-                <a href="{{ "index.xml" | relLangURL }}" target="_blank" rel="me noopener noreferrer" aria-label="RSS">
-                    <span class="w-5 h-5">{{ partial "utils/icon" "rss" }}</span>
-                </a>
-            </li>
-            {{ end }}
-        </ul>
-    </div>
-    {{ partial "footer/copyright" . }}
+<footer class="site-footer">
+  <div>
+    <ul class="flex justify-center gap-4">
+      {{ with site.Params.social.github }}
+      <li>
+        <a href="{{ . }}" target="_blank" rel="me noopener noreferrer" aria-label="GitHub" title="GitHub" class="nav-icon-btn">
+          <span class="w-4 h-4">{{ partial "utils/icon" "github" }}</span>
+        </a>
+      </li>
+      {{ end }}
+      {{ with site.Params.social.twitter }}
+      <li>
+        <a href="{{ . }}" target="_blank" rel="me noopener noreferrer" aria-label="X (Twitter)" title="X (Twitter)" class="nav-icon-btn">
+          <span class="w-4 h-4">{{ partial "utils/icon" "x" }}</span>
+        </a>
+      </li>
+      {{ end }}
+      {{ with site.Params.social.email }}
+      <li>
+        <a href="{{ . }}" target="_blank" rel="me noopener noreferrer" aria-label="Email" title="Email" class="nav-icon-btn">
+          <span class="w-4 h-4">{{ partial "utils/icon" "email" }}</span>
+        </a>
+      </li>
+      {{ end }}
+      {{ if site.Params.social.rss }}
+      <li>
+        <a href="{{ "index.xml" | relLangURL }}" target="_blank" rel="me noopener noreferrer" aria-label="RSS" title="RSS" class="nav-icon-btn">
+          <span class="w-4 h-4">{{ partial "utils/icon" "rss" }}</span>
+        </a>
+      </li>
+      {{ end }}
+    </ul>
+  </div>
+  {{ partial "footer/copyright" . }}
 </footer>

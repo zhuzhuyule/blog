@@ -4,6 +4,10 @@ date: 2026-04-15
 description: "基于 Hugo + Lowkey 主题 + Tailwind CSS 搭建个人博客，涵盖主题深度定制、Cloudflare Pages 部署、Giscus 评论、访问统计等完整方案"
 categories: ["折腾"]
 tags: ["Hugo", "Cloudflare", "Tailwind CSS", "博客"]
+tldr:
+  - "**核心架构**：基于 `Hugo` + 深度定制 Lowkey 主题 + `Tailwind CSS`，托管于 Cloudflare Pages，评论走 GitHub Discussions（Giscus），零数据库服务器运维。"
+  - "**关键定制点**：开发环境用 Tailwind Play CDN 规避 Hugo PostCSS 缓存失效，生产走 PostCSS 压缩与指纹构建；访问统计结合 Cloudflare Web Analytics 与 Pages Functions + KV 做防刷与持久化累计。"
+  - "**适用边界**：纯静态构建适合低运维技术写作与个人展示，动态交互（统计、下载跳转）统一由轻量边缘 Functions 承接。"
 ---
 
 ![Hugo + Cloudflare 博客技术栈](cover.jpg "Hugo + Cloudflare Pages 驱动的技术博客")

@@ -1,15 +1,18 @@
 // GET /dl/:project → 统计博客渠道下载点击（STATS_KV），302 跳转至最新 GitHub Release 安装包
+// 通过 github.com/:repo/releases/latest 302 Location 跳转头解析最新 tag 并拼接 zip 直链，避免未认证 GitHub API 限流
 // 后续新增开源项目只需在 PROJECTS 白名单中追加一项即可复用
 
 export const PROJECTS = {
   fxpeek: {
     repo: 'zhuzhuyule/FxPeek',
+    buildAssetName: (tag) => `FxPeek-${tag}.zip`,
     assetPattern: /^FxPeek-v[\d.]+\.zip$/i,
     fallbackUrl: 'https://github.com/zhuzhuyule/FxPeek/releases/latest',
   },
 };
 
-const RELEASE_CACHE_TTL_SEC = 600; // 10 分钟缓存最新 Release 附件地址，避免触发 GitHub API 限流
+const RELEASE_CACHE_TTL_SEC = 600; // 10 分钟缓存最新 Release 附件地址
+const RELEASE_CACHE_PREFIX = 'dl:release:v2:';
 const MAX_DAILY_KEYS = 90;
 const CRAWLER_RE =
   /googlebot|bingbot|baiduspider|yandexbot|duckduckbot|bytespider|ahrefsbot|semrushbot|facebookexternalhit|twitterbot|slackbot|discordbot|linkedinbot|whatsapp|telegrambot/i;
@@ -18,57 +21,90 @@ function getTodayUtc() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export async function resolveLatestRelease(projectKey, cfg, KV) {
-  const cacheKey = 'dl:release:' + projectKey;
-  if (KV) {
+export function extractTagFromLocation(locationHeader) {
+  if (!locationHeader || typeof locationHeader !== 'string') return '';
+  const match = locationHeader.match(/\/releases\/tag\/([^/?#]+)/i);
+  if (!match || !match[1]) return '';
+  try {
+    const tag = decodeURIComponent(match[1]).trim();
+    if (!tag || tag.includes('/') || tag.includes('..') || /\s/.test(tag)) {
+      return '';
+    }
+    return tag;
+  } catch (_) {
+    return '';
+  }
+}
+
+async function fetchLatestTagViaRedirect(repo) {
+  const latestUrl = 'https://github.com/' + repo + '/releases/latest';
+  const headers = {
+    'User-Agent': 'blog-ause-cc-dl/2.0',
+    Accept: 'text/html,application/xhtml+xml',
+  };
+
+  for (const method of ['HEAD', 'GET']) {
     try {
-      const cached = await KV.get(cacheKey, { type: 'json' });
-      if (cached && cached.url) {
-        return cached;
-      }
+      const resp = await fetch(latestUrl, {
+        method,
+        redirect: 'manual',
+        headers,
+      });
+      const location = resp.headers.get('location') || '';
+      const tag = extractTagFromLocation(location);
+      if (tag) return tag;
     } catch (_) {
-      // 忽略缓存读取异常，降级直查 GitHub
+      // 网络异常时继续尝试下一种方式或走兜底
     }
   }
 
-  try {
-    const resp = await fetch(
-      'https://api.github.com/repos/' + cfg.repo + '/releases/latest',
-      {
-        headers: {
-          Accept: 'application/vnd.github+json',
-          'User-Agent': 'blog-ause-cc-dl/1.0',
-        },
+  return '';
+}
+
+export async function resolveLatestRelease(projectKey, cfg, KV) {
+  const cacheKey = RELEASE_CACHE_PREFIX + projectKey;
+  if (KV) {
+    try {
+      const cached = await KV.get(cacheKey, { type: 'json' });
+      if (cached && cached.url && cached.tag) {
+        return cached;
       }
-    );
-    if (resp.ok) {
-      const data = await resp.json();
-      const assets = Array.isArray(data.assets) ? data.assets : [];
-      const matched =
-        assets.find((a) => cfg.assetPattern.test(a.name || '')) ||
-        assets.find((a) => /\.zip$/i.test(a.name || '')) ||
-        assets[0];
-      if (matched && matched.browser_download_url) {
-        const result = {
-          tag: data.tag_name || '',
-          assetName: matched.name || '',
-          url: matched.browser_download_url,
-          fetchedAt: new Date().toISOString(),
-        };
-        if (KV) {
-          try {
-            await KV.put(cacheKey, JSON.stringify(result), {
-              expirationTtl: RELEASE_CACHE_TTL_SEC,
-            });
-          } catch (_) {
-            // 忽略写入失败
-          }
-        }
-        return result;
+    } catch (_) {
+      // 忽略缓存读取异常，降级直查跳转头
+    }
+  }
+
+  const tag = await fetchLatestTagViaRedirect(cfg.repo);
+  if (tag) {
+    const assetName =
+      typeof cfg.buildAssetName === 'function'
+        ? cfg.buildAssetName(tag)
+        : `${projectKey}-${tag}.zip`;
+    const downloadUrl =
+      'https://github.com/' +
+      cfg.repo +
+      '/releases/download/' +
+      encodeURIComponent(tag) +
+      '/' +
+      encodeURIComponent(assetName);
+
+    const result = {
+      tag,
+      assetName,
+      url: downloadUrl,
+      fetchedAt: new Date().toISOString(),
+    };
+
+    if (KV) {
+      try {
+        await KV.put(cacheKey, JSON.stringify(result), {
+          expirationTtl: RELEASE_CACHE_TTL_SEC,
+        });
+      } catch (_) {
+        // 忽略写入失败
       }
     }
-  } catch (_) {
-    // GitHub API 不可达时走兜底 Releases 页
+    return result;
   }
 
   return {

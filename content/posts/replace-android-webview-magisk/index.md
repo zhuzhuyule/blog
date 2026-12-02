@@ -4,6 +4,10 @@ date: 2026-05-23
 description: "客厅一台 2022 年的 MTK 平板停在 Chrome 61，Vue 3 写的 dashboard 全是白屏。替换过程踩了 Mulch 归档、Bromite EOL、Cromite 不出 ARMv7、APK 签名校验、PackageManager 优化短路等一连串坑，最后用 Magisk 模块 + post-fs-data 强制重扫的方案干净解决，全程可一行命令回退。"
 categories: ["折腾"]
 tags: ["Android", "WebView", "Magisk", "MediaTek", "Root"]
+tldr:
+  - "**痛点与约束**：MediaTek `MT8167`（32 位 ARMv7 / Android 8.1）出厂停在 Chrome 61，Vue 3 页面白屏；替换同时受限于 `framework-res.apk` 包名白名单、系统应用签名校验与 ARMv7 ABI。"
+  - "**落地解法**：选用包名直配的 `com.android.webview` ARMv7 build（Chrome 138），通过 Magisk overlay 挂载并在 `post-fs-data.sh` 注入一次性 fingerprint 哨兵强制 `PackageManager` 重扫与清 OAT 缓存。"
+  - "**回退与适用前提**：全程不改真实 `/system` 分区，一行 `magisk --remove-modules && reboot` 即可无损回退；复用到其他 SoC 前需先核对本机 WebView 白名单。"
 ---
 
 ![盒子访问 whatismybrowser 显示 "Android WebView 138 on Android (Oreo)"](cover.png "盒子升级后被各检测站正确识别为 Android WebView 138")

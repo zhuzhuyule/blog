@@ -1,22 +1,26 @@
-<div class="giscus-comment">
-    <script
-      src="https://giscus.app/client.js"
-      data-repo="{{ .Site.Params.giscus.repo }}"
-      data-repo-id="{{ .Site.Params.giscus.repoId }}"
-      data-category="{{ .Site.Params.giscus.category }}"
-      data-category-id="{{ .Site.Params.giscus.categoryId }}"
-      data-mapping="{{ .Site.Params.giscus.mapping | default `pathname` }}"
-      data-strict="{{ (string .Site.Params.giscus.strict) | default 0 }}"
-      data-reactions-enabled="0"
-      data-emit-metadata="{{ (string .Site.Params.giscus.emitMetadata) | default 0 }}"
-      data-input-position="{{ .Site.Params.giscus.inputPosition | default `top` }}"
-      data-theme="preferred_color_scheme"
-      data-lang="{{ .Site.Params.giscus.lang | default `zh-CN` }}"
-      {{ if .Site.Params.giscus.lazyLoading }}
-        data-loading="lazy"
-      {{ end }}
-      crossorigin="anonymous"
-      async
-    >
-    </script>
+<div
+  class="giscus-comment"
+  id="giscus-comment-box"
+  data-repo="{{ .Site.Params.giscus.repo }}"
+  data-repo-id="{{ .Site.Params.giscus.repoId }}"
+  data-category="{{ .Site.Params.giscus.category }}"
+  data-category-id="{{ .Site.Params.giscus.categoryId }}"
+  data-mapping="{{ .Site.Params.giscus.mapping | default `pathname` }}"
+  data-strict="{{ (string .Site.Params.giscus.strict) | default 0 }}"
+  data-reactions-enabled="0"
+  data-emit-metadata="{{ (string .Site.Params.giscus.emitMetadata) | default 0 }}"
+  data-input-position="{{ .Site.Params.giscus.inputPosition | default `top` }}"
+  data-theme="light"
+  data-lang="{{ .Site.Params.giscus.lang | default `zh-CN` }}"
+>
+  <div class="giscus-skeleton" id="giscus-skeleton" aria-hidden="true">
+    <div class="giscus-sk-head">
+      <span class="sk-bar sk-w-24"></span>
+      <span class="sk-bar sk-w-16"></span>
+    </div>
+    <div class="giscus-sk-editor">
+      <span class="sk-bar sk-w-60"></span>
+      <span class="sk-bar sk-w-40"></span>
+    </div>
+  </div>
 </div>

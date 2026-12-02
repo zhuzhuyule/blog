@@ -1,39 +1,67 @@
-<article class="flex flex-col gap-1">
-    {{ if and .Params.featured_image (not (eq .Params.featured_image "")) }}
-    <a href="{{ .RelPermalink }}" class="block w-full h-48 mb-3 rounded-lg overflow-hidden">
-        <img 
-            src="{{ .Params.featured_image | relURL }}" 
-            alt="{{ .Title }}"
-            class="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-            loading="lazy"
-        />
+{{- $page := . -}}
+{{- $isFirst := false -}}
+{{- if reflect.IsMap . -}}
+  {{- $page = .page -}}
+  {{- $isFirst = .isFirst | default false -}}
+{{- end -}}
+
+{{- $rawImgMatch := findRESubmatch `!\[[^\]]*\]\(([^\s\)]+)` $page.RawContent 1 -}}
+{{- $thumbRes := false -}}
+{{- if $rawImgMatch -}}
+  {{- $firstDest := index (index $rawImgMatch 0) 1 -}}
+  {{- $thumbRes = $page.Resources.GetMatch $firstDest -}}
+{{- end -}}
+{{- if not $thumbRes -}}
+  {{- $thumbRes = $page.Resources.GetMatch "*cover*" -}}
+{{- end -}}
+{{- $fallbackImg := index (findRE "<img[^>]+src=\"([^\"]+)\"" $page.Content) 0 -}}
+{{- $hasThumb := or $thumbRes $fallbackImg -}}
+
+<article class="post-item{{ if $hasThumb }} post-item-row{{ end }}" data-post-url="{{ $page.RelPermalink }}">
+  {{- if and $thumbRes (ne $thumbRes.MediaType.SubType "svg") -}}
+    {{- $thumb := $thumbRes -}}
+    {{- if gt $thumbRes.Width 560 -}}
+      {{- $thumb = $thumbRes.Resize "560x webp q84" -}}
+    {{- else -}}
+      {{- $thumb = $thumbRes.Process "webp q84" -}}
+    {{- end -}}
+    {{- $thumbLqip := $thumbRes.Resize "28x webp q20" -}}
+    {{- $thumbLqipStyle := printf "--lqip: url('data:image/webp;base64,%s');" ($thumbLqip.Content | base64Encode) -}}
+    <a href="{{ $page.RelPermalink }}" class="post-thumb lqip-shell" aria-label="{{ $page.Title }}">
+      <span class="lqip-skeleton" aria-hidden="true"></span>
+      <span class="lqip-backdrop" style="{{ $thumbLqipStyle | safeCSS }}" aria-hidden="true"></span>
+      <img src="{{ $thumb.RelPermalink }}" alt="{{ $page.Title }}" width="{{ $thumb.Width }}" height="{{ $thumb.Height }}" loading="{{ if $isFirst }}eager{{ else }}lazy{{ end }}" fetchpriority="{{ if $isFirst }}high{{ else }}auto{{ end }}" decoding="async" data-lqip="true" onload="this.parentElement.classList.add('is-loaded')" onerror="this.parentElement.classList.add('is-loaded')" />
     </a>
-    {{ end }}
-  
-    <h1>
-        <a href="{{ .RelPermalink }}">{{ .Title }}</a>
-    </h1>
-  
-    <span class="date">
-        <time datetime="{{ .PublishDate }}" title='{{ .PublishDate.Format "Mon, Jan 2, 2006, 3:04 PM MST" }}'>
-            {{ .PublishDate.Format "02/01/2006" }}
-        </time>
-    </span>
+  {{- else if $fallbackImg -}}
+    {{- $src := replaceRE "<img[^>]+src=\"([^\"]+)\".*" "$1" $fallbackImg -}}
+    <a href="{{ $page.RelPermalink }}" class="post-thumb lqip-shell" aria-label="{{ $page.Title }}">
+      <span class="lqip-skeleton" aria-hidden="true"></span>
+      <img src="{{ $src }}" alt="{{ $page.Title }}" loading="{{ if $isFirst }}eager{{ else }}lazy{{ end }}" fetchpriority="{{ if $isFirst }}high{{ else }}auto{{ end }}" decoding="async" data-lqip="true" onload="this.parentElement.classList.add('is-loaded')" onerror="this.parentElement.classList.add('is-loaded')" />
+    </a>
+  {{- end -}}
 
-    <div class="description">
-        {{ if .Params.description }}
-        {{ .Params.description }}
-        {{ else if .Summary }}
-        {{ .Summary }}
-        {{ end }}
+  <div class="post-body">
+    <a href="{{ $page.RelPermalink }}" class="post-title">{{ $page.Title }}</a>
+
+    <div class="post-meta">
+      <time datetime="{{ $page.PublishDate.Format "2006-01-02" }}">{{ $page.PublishDate.Format "2006-01-02" }}</time>
+      <span>&middot;</span>
+      <span>{{ $page.ReadingTime }} 分钟阅读</span>
+      {{ with ($page.GetTerms "categories") }}
+      {{ range . }}
+      <span>&middot;</span>
+      <a href="{{ .RelPermalink }}" class="post-tag">{{ .LinkTitle }}</a>
+      {{ end }}
+      {{ end }}
+      <span class="page-stats" data-path="{{ $page.RelPermalink }}" style="display:none"></span>
     </div>
 
-    <div class="mt-2">
-        <a class="read-more" href="{{ .RelPermalink }}">
-        {{ i18n "readMore" }}
-        <span class="w-4 h-4 stroke-2">
-            {{ partial "utils/icon" "arrow-right" }}
-        </span>
-        </a>
-    </div>
+    <p class="post-summary">
+      {{ if $page.Params.description }}
+        {{ $page.Params.description }}
+      {{ else if $page.Summary }}
+        {{ $page.Summary | plainify }}
+      {{ end }}
+    </p>
+  </div>
 </article>

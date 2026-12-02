@@ -1,4 +1,4 @@
-<nav class="flex items-center">
+<nav class="flex items-center" aria-label="主导航">
   <ul>
     {{ $currentPage := . }}
     {{ range site.Menus.main }}
@@ -7,32 +7,30 @@
     {{- $isHome := and (eq .Identifier "home") $currentPage.IsHome }}
     {{ if not $isHome }}
     <li>
-      <a href="{{ .URL }}" class="{{ if eq $menu_item_url $page_url }} active {{ end }}">
+      <a href="{{ .URL }}" class="{{ if eq $menu_item_url $page_url }}active{{ end }}">
         {{ .Name }}
       </a>
     </li>
     {{ end }}
     {{ end }}
-    {{/* 工具按钮组 */}}
-    <li class="flex items-center gap-0.5">
-      <button onclick="openSearch()" class="nav-icon-btn" aria-label="搜索" title="搜索">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+    <li class="flex items-center gap-1.5">
+      <span class="nav-divider mr-1" aria-hidden="true"></span>
+      <button onclick="openSearch()" type="button" class="nav-icon-btn" aria-label="搜索文章 (⌘K)" title="搜索文章 (⌘K)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
         </svg>
       </button>
-      <button onclick="cycleTheme()" class="nav-icon-btn" aria-label="切换主题" id="theme-toggle">
-        <span class="theme-state-icon" data-theme="light" title="日间模式">{{ partial "utils/icon" "sun" }}</span>
-        <span class="theme-state-icon" data-theme="dark" title="夜间模式">{{ partial "utils/icon" "moon" }}</span>
-        <span class="theme-state-icon" data-theme="auto" title="跟随系统">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-          </svg>
-        </span>
-      </button>
-      <button onclick="toggleWidth()" class="nav-icon-btn" id="width-toggle" aria-label="切换宽度" title="宽度：1000px">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16M8 4v16M16 4v16"/>
+      {{/* 三级页面宽度推拉按钮：1/2 档显示向两边推开，第 3 档最大时显示向中间收缩 */}}
+      <button onclick="toggleWidth()" type="button" class="width-toggle-btn" id="width-toggle" aria-label="切换页面宽度" title="宽度 2/3（标准）· 点击向外展开">
+        {{/* 向外推开图标（1 档、2 档显示） */}}
+        <svg id="width-icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 5v14M20 5v14M9.5 9.5L7 12l2.5 2.5M14.5 9.5L17 12l-2.5 2.5M7 12h10"/>
         </svg>
+        {{/* 向内收缩图标（3 档最大宽度时显示） */}}
+        <svg id="width-icon-collapse" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10 5v14M14 5v14M3 12h4.5M5.5 9.5L8 12l-2.5 2.5M21 12h-4.5M18.5 9.5L16 12l2.5 2.5"/>
+        </svg>
+        <span id="width-tier-num" class="width-tier-num">2</span>
       </button>
     </li>
   </ul>
