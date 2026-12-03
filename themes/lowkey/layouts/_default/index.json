@@ -6,6 +6,9 @@
     "title": {{ $p.Title | jsonify }},
     "url": {{ $p.RelPermalink | jsonify }},
     "date": {{ $p.Date.Format "2006年1月2日" | jsonify }},
+    "readingTime": {{ $p.ReadingTime }},
+    "categories": {{ ($p.Params.categories | default slice) | jsonify }},
+    "tags": {{ ($p.Params.tags | default slice) | jsonify }},
     "summary": {{ ($p.Description | default ($p.Summary | plainify | truncate 150)) | jsonify }}
   }
   {{- end }}
