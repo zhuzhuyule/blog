@@ -1,0 +1,8 @@
+# DIY Multi-Region VPN & Residential Proxy Stack
+
+> Machine-readable deployment specification hosted alongside the blog article at blog.ause.cc.
+
+## Docs
+
+- [AI Agent Deployment Spec](/guides/diy-multi-region-vpn-stack/agent-deploy.md): Step-by-step automated deployment protocol for entry VPS hardening, s-ui three-layer protocols (Hysteria2 443/udp, VLESS direct, Cloudflare CDN fallback), URnetwork/VPNGate SOCKS5 routing via auth_user, and hardened Mihomo subscription generation.
+- [Blog Article](/posts/diy-multi-region-vpn-stack/): Engineering architecture breakdown, trade-offs, subscription tiers, and OpenWrt pitfalls (published under /posts/diy-multi-region-vpn-stack/).
