@@ -34,7 +34,7 @@ tldr:
 | :--- | :--- | :--- | :--- | :--- |
 | **1. 近端低价入口 VPS** | 约 ¥6–15/月 | IP 独享固定、近端延迟低，1C1G 即可跑通 `s-ui` 转发枢纽 | 单机仅覆盖 1 个地区 | 日常主力出口、全套中转入口 |
 | **2. 远端便宜 / Oracle 免费机** | 免费或低价 | 机房骨干网跨洋直连比家宽稳得多，美西/欧陆原生 IP 干净 | 家宽直连远端机晚高峰容易丢包 | 经入口机接力，做 AI 与跨区固定出口 |
-| **3. [URnetwork](https://ur.io/) 家宽池** | 免费 30 GB/月/号 | 覆盖美/日/台/英/德/土等 15+ 国家真实住宅 SOCKS5 | 免费流量有限，动态 IP 会轮换 | 新号注册、绑卡、过风控验证 |
+| **3. [URnetwork](https://ur.io/c?bonus=0WBK1E) 家宽池** | 免费多国额度（经[邀请链接](https://ur.io/c?bonus=0WBK1E)注册可领额外奖励流量） | 覆盖美/日/台/英/德/土等 15+ 国家真实住宅 SOCKS5 | 免费流量有限，动态 IP 会轮换 | 新号注册、绑卡、过风控验证 |
 | **4. [VPNGate](https://www.vpngate.net/) 志愿池** | 免费无限流量 | 自动拉取并测速日/韩/泰/越消费级 ISP 节点，本地暴露 SOCKS5 | 速率约 0.5–2 MB/s，约 20–30 分钟可能轮换 | 日韩泰越轻量解锁、免费多国备用池 |
 | **5. [Cloudflare](https://developers.cloudflare.com/) CDN 优选** | 免费 | 走 CDN 边缘端口回源，直连 IP 受限时能直接救活 | 仅支持 TCP/WebSocket，不支持 UDP | 极端封锁或晚高峰被 QoS 时的保底线路 |
 
@@ -151,14 +151,92 @@ dns:
 
 **OpenWrt 多 Wi-Fi 子网零客户端切国（进阶）**。对于电视盒子、游戏机或测试手机这类不方便装代理软件的设备，可以在跑 Mihomo 的 OpenWrt 路由器上多开几个 5 GHz SSID，每个 SSID 绑一个独立 IPv4 `/24` 子网（如 `192.168.101.0/24` 对应日本、`192.168.102.0/24` 对应美国），在规则头部按 `SRC-IP-CIDR` 直接路由到对应国家分组。设备连哪个 Wi-Fi 就落地哪个国家，不用装任何 App。
 
-## 配套 AI 一键复刻规范与安全底线
+## 从零搭建全流程：从空白 VPS 到全端可用
 
-整套架构的步骤已经整理成一份**彻底脱敏的机器可读部署规范**，直接随本站静态托管，不怕临时分享链接过期：
+前面拆的是架构取舍，下面按真实上手顺序，把从买好空白机器到全端连上的五步串起来，方便你自己照着做，或者直接交给 AI 代跑。
+
+### 第 1 步：备齐前置资源
+
+开工前先把这四样准备好，缺哪项就先去开哪项：
+
+| 资源 | 用途 | 准备建议 |
+| :--- | :--- | :--- |
+| **近端入口 VPS（1 台）** | 跑 `s-ui` 枢纽与三层协议入口 | Ubuntu 24.04 / Debian 12，1C1G 起步，优先选离你物理距离近、晚高峰稳的机房 |
+| **域名 + Cloudflare 账号** | 申请 TLS 证书与第 3 层橙云回源兜底 | 域名 NS 托管到 Cloudflare 免费版，提前建好一枚仅含 `Zone:DNS:Edit` 权限的 API Token |
+| **[URnetwork](https://ur.io/c?bonus=0WBK1E) 账号（1–2 个）** | 免费多国住宅家宽 SOCKS5 出口 | 点击 [URnetwork 邀请入口](https://ur.io/c?bonus=0WBK1E) 注册可获免费住宅流量与邀请奖励，登录后在 `Proxies` 页面按所需国家生成 SOCKS5 节点凭据 |
+| **GitHub 账号（可选远端机 / VPNGate）** | 托管私有 Gist 订阅与扩展落地区域 | 轻度使用建私有 Gist 即可，需要欧美固定独享 IP 时可再补一台远端低价 VPS 或 Oracle 免费机 |
+
+### 第 2 步：入口 VPS 加固与网络调优
+
+拿到新机器后，先做三件打底操作，后续所有协议都能吃满带宽且不留隐患：
+
+1. **开启 BBR + `fq` 拥塞控制**：写入 `/etc/sysctl.d/99-bbr.conf`（`net.core.default_qdisc = fq` 与 `net.ipv4.tcp_congestion_control = bbr`），执行 `sysctl --system` 生效。
+2. **收紧 SSH 与防火墙**：切到 Ed25519 密钥登录、装上 `fail2ban`，`ufw` 只放行 SSH 端口、`443/udp`（Hysteria2）与 `2053/tcp`（VLESS WS TLS）。
+3. **封死管理面板公网访问**：后面装好 `s-ui` 后，面板端口绝不加入 `ufw` 放行列表，只在自己电脑上用 `ssh -L 12095:127.0.0.1:<面板端口> root@<入口IP>` 建隧道打开。
+
+### 第 3 步：部署 `s-ui` 并落齐三层协议
+
+在入口 VPS 上通过 [alireza0/s-ui](https://github.com/alireza0/s-ui) 官方脚本装好面板后，按顺序建好三条入站与证书：
+
+1. **自动续期证书**：用 `acme.sh` 配合 Cloudflare DNS-01 校验给你的入口子域名签发 ECC 证书，避免占用 80 端口，也省去每 90 天手动续期。
+2. **第 1 层主力入站**：新建 `Hysteria2`，端口锁死 `443/udp`，绑定刚签好的证书并开启 `salamander` 混淆。
+3. **第 2 层长连接入站**：在同一台机器加一条 `VLESS` 直连入站（TCP 或 WS），专治偶发 UDP 限速与 SSH 断连。
+4. **第 3 层 CF 优选入站**：在 Cloudflare 为备用子域名打开橙云代理，在 `s-ui` 里对应建一条 `VLESS + WS + TLS` 入站（监听 `2053/tcp` 或 `443/tcp`，自定义路径如 `/ws-entry`）。
+
+### 第 4 步：挂载住宅家宽与远端落地节点
+
+三层入站打通后，把所有下游出口统一挂进入口机的 `s-ui`：
+
+1. **挂 URnetwork 家宽出口**：把从 [URnetwork](https://ur.io/c?bonus=0WBK1E) 拿到的各国家 SOCKS5 地址、端口和账密，分别录入 `s-ui` 的 `Outbounds`（如 `ur-jp-out`、`ur-us-out`）。
+2. **挂远端固定 VPS（如有）**：远端机只跑精简版 `s-ui` 提供单条 VLESS 入站，入口机建对应的 `vless` 出站指向远端机。
+3. **按 `auth_user` 做一对一路由**：在 `s-ui` 里为每个出口建独立用户（如 `ur-jp`、`ur-us`、`far-us`），补一条 `auth_user -> outbound` 路由规则。自此客户端只需要记住入口机这一个地址，换用户名就能切到任意出口。
+
+### 第 5 步：整理订阅模板并跑通全端核验
+
+把入口机的直连主力、CF 优选兜底、远端固定出口与 URnetwork 家宽账号整理成一份标准 Mihomo YAML（带入上一节的纯 IPv4 + `redir-host` + `sniffer` 基线，把固定独享和动态家宽分入不同策略组，核心组全用 `select` 禁用 `url-test`），上传到 GitHub 私有 Gist。
+
+全部导入客户端后，逐条出口执行 `curl -s --max-time 8 -x <本地代理> https://ipinfo.io/json`，确认返回的国家、ASN 和 IP 类型（机房独享还是住宅家宽）与预期完全吻合，这套体系就算正式验收完工。
+
+## 直接复制给 AI：一键整理与部署提示词
+
+如果你不想自己一行行敲命令，可以直接把下面这段提示词复制发给常用的 AI 编程或运维助手（Claude Code、Cursor、Codex、OpenCode、Antigravity 等）。它会先帮你把现有机器和账号整理成清晰的架构表，再分步完成 VPS 部署、节点配置、订阅生成与端到端核验。
+
+```markdown
+请你担任我的私有网络架构与 Linux 运维工程师，帮我按规范从零整理并部署一套「低成本多地区节点与住宅家宽体系」。
+
+### 1. 参考架构与部署规范
+- 架构文章：https://blog.ause.cc/posts/diy-multi-region-vpn-stack/
+- 机器可读部署规范：https://blog.ause.cc/guides/diy-multi-region-vpn-stack/agent-deploy.md
+- 若你无法联网读取，直接按以下硬标准执行：
+  1) 单入口枢纽（近端 VPS 跑 s-ui / sing-box）统一承接客户端流量，通过 `auth_user` 路由分发到各下游出口。
+  2) 三层协议栈：Hysteria2 锁死 `443/udp` + salamander 混淆做主力、VLESS TCP 做长连接备线、VLESS + WS + TLS（2053/tcp 或 443/tcp，配合 CF 橙云）做优选兜底。
+  3) 严格隔离「固定独享 VPS 出口」与「URnetwork / VPNGate 动态住宅家宽池」，核心登录组与 AI 组一律使用 `select` 禁用自动测速漂移。
+  4) 客户端订阅（Mihomo / Clash YAML）统一锁死 `ipv6: false`、`dns.enhanced-mode: redir-host` 与 `sniffer: true`。
+
+### 2. 我已准备好的资源（请根据实际情况填写，没准备的先留空）
+- 近端入口 VPS（IP / SSH 端口 / 用户名 / 认证方式）：<填写>
+- 远端或免费 VPS（可选，地区 / IP / SSH 信息）：<填写或留空>
+- Cloudflare 托管域名与仅含 DNS 编辑权限的 API Token：<填写>
+- URnetwork 住宅 SOCKS5 节点清单（未注册可先通过 https://ur.io/c?bonus=0WBK1E 领取免费额度并在 Proxies 页生成）：<按 国家 / host / port / user / pass 填写或留空>
+- 是否挂载 VPNGate 免费备用池：<是 / 否>
+- 订阅分发方式：<GitHub 私有 Gist / 自建 Workers>
+
+### 3. 执行顺序与输出要求（请严格分阶段推进）
+1. **先盘点与出方案（勿直接改机）**：检查我上面是否有缺项，若有缺项一次性列出需要我补充的信息。信息齐备后，先整理出一份清晰的「节点分工表 + 端口规划 + auth_user 路由映射表」，等我确认后再动手。
+2. **主机加固与三层协议部署**：逐台开启 `BBR + fq`、配置 `ufw` 仅放行必要业务端口（严禁暴露 s-ui 面板到公网）、用 `acme.sh` Cloudflare DNS-01 签发自动续期证书，并在 s-ui 中落齐三层协议入站。
+3. **挂载家宽池与远端接力**：将 URnetwork SOCKS5、远端 VPS 与可选 VPNGate 接入 s-ui `Outbounds`，建立独立客户端凭据与 `auth_user` 路由。
+4. **整理全端订阅文件**：生成可直接托管到 GitHub 私有 Gist 的标准 `vps.yaml`，区分主力固定组、国家组与住宅家宽组。
+5. **端到端实测验收与运维备忘**：逐一跑通 `systemctl is-active s-ui`、`ufw status`（确认面板未暴露公网）以及每条出口的 `ipinfo.io` 实测国别与 IP，最后整理给我一份脱敏架构速查表、SSH 本地隧道管理命令和无损回退步骤。
+
+### 4. 安全红线（必须遵守）
+- 所有密码、UUID、API Token 与订阅链接仅保存在本机 `0600` 权限文件或私有配置中，绝不写入任何公开仓库或聊天摘要。
+- 不确定或具破坏性的防火墙与网络变更，执行前先给出命令影响并确认不会踢断当前 SSH 连接。
+```
+
+整套架构的机器可读配套文件也随本站长期托管，方便支持联网读取的 AI 助手直接拉取：
 
 - AI 一步部署规范文档：[`agent-deploy.md`](/guides/diy-multi-region-vpn-stack/agent-deploy.md)
 - AI 索引入口文件：[`llms.txt`](/guides/diy-multi-region-vpn-stack/llms.txt)
-
-用法很简单。先按规范里的清单准备好 1 台近端 VPS、1 个托管在 Cloudflare 的域名和 1–2 个免费 URnetwork 账号，把链接和你的服务器信息（仅放本地私有会话，别发公开群）交给常用的 AI 编程助手，让它按规范逐项执行并在最后跑完端到端 `ipinfo.io` 出口核验即可。
 
 最后把安全底线和回退路径交代清楚：
 
@@ -172,6 +250,6 @@ dns:
 
 - [alireza0/s-ui](https://github.com/alireza0/s-ui) —— 基于 sing-box 内核的多协议与 `auth_user` 路由管理面板
 - [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) —— 客户端与路由器核心引擎、`redir-host` 与 `sniffer` 配置文档
-- [URnetwork](https://ur.io/) —— 免费额度 30 GB/月的多国住宅 SOCKS5 节点池
+- [URnetwork](https://ur.io/c?bonus=0WBK1E) —— 多国住宅 SOCKS5 节点池（含免费体验额度与邀请奖励入口）
 - [VPNGate](https://www.vpngate.net/) —— 日本筑波大学开源志愿中继节点列表
 - [Cloudflare Workers](https://developers.cloudflare.com/workers/) —— 边缘 CDN 回源与自定义订阅聚合参考文档

@@ -15,7 +15,7 @@ Before running any remote command, verify the user has provided the following re
 | **Entry VPS (1+)** | Required | Any nearby low-latency VPS (1C1G+, Ubuntu 24.04 or Debian 12) | Main hub (`s-ui` + relay + optional VPNGate) |
 | **Far-End / Free VPS (0–2+)** | Optional | [Oracle Cloud Always Free](https://www.oracle.com/cloud/free/) or low-cost regional VPS | Dedicated fixed IP for US/EU or small regions |
 | **Domain + Cloudflare DNS** | Required | [Cloudflare Dashboard](https://dash.cloudflare.com/) | Free tier for TLS certs & CDN fallback |
-| **URnetwork Residential Pool** | Recommended | [URnetwork (ur.io)](https://ur.io/) | Free tier provides 30 GB/month per account of residential SOCKS5 exits |
+| **URnetwork Residential Pool** | Recommended | [URnetwork Bonus Signup (ur.io)](https://ur.io/c?bonus=0WBK1E) | Free residential SOCKS5 exits across 15+ countries (bonus traffic via invite link) |
 | **VPNGate Public Pool** | Optional (Free) | [VPNGate (vpngate.net)](https://www.vpngate.net/) | No registration needed; consumer ISP nodes |
 | **GitHub Account** | Recommended | [GitHub Gist](https://gist.github.com/) | Host private `vps.yaml` subscription source |
 
