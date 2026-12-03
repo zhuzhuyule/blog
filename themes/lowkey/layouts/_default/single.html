@@ -26,27 +26,9 @@
       </div>
     </header>
 
-    {{- with .Params.tldr }}
-    <details class="kiss-tldr" open>
-      <summary class="kiss-tldr-head">
-        <span class="kiss-tldr-title-wrap">
-          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M3.5 5.75h13M3.5 10h9.5M3.5 14.25h6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-          </svg>
-          <span class="kiss-tldr-title">要点速览</span>
-          <span class="kiss-tldr-tag">KISS</span>
-        </span>
-        <svg class="kiss-tldr-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path d="M6 8l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </summary>
-      <ul class="kiss-tldr-list">
-        {{- range . }}
-        <li>{{ . | markdownify }}</li>
-        {{- end }}
-      </ul>
-    </details>
-    {{- end }}
+    {{- partial "single/kiss-tldr.html" . -}}
+
+    {{- partial "single/audio-player.html" (dict "page" . "variant" "mobile") -}}
 
     <section class="article-prose">{{ .Content | emojify }}</section>
 
@@ -98,9 +80,9 @@
     </footer>
   </article>
 
-  {{ if .TableOfContents }}
-  <aside class="toc-sidebar" aria-label="文章目录">
-    <nav class="toc-nav" id="toc-nav">
+  <aside class="toc-sidebar" aria-label="文章侧栏">
+    {{ if .TableOfContents }}
+    <nav class="toc-nav" id="toc-nav" aria-label="文章目录">
       <div class="toc-head-row">
         <h2 class="toc-heading">文章目录</h2>
         <span class="toc-progress-pct" id="toc-progress-pct">0%</span>
@@ -109,9 +91,14 @@
         {{ .TableOfContents }}
       </div>
     </nav>
+    {{ end }}
+    {{- partial "single/audio-player.html" (dict "page" . "variant" "desktop") -}}
   </aside>
+  {{ if .TableOfContents }}
   <div id="mobile-toc-source" class="hidden">{{ .TableOfContents }}</div>
   {{ end }}
 </div>
+
+<script defer src="/js/article-audio.js"></script>
 
 {{ end }}

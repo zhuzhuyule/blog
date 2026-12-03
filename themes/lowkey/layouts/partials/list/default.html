@@ -5,14 +5,19 @@
   {{- $isFirst = .isFirst | default false -}}
 {{- end -}}
 
-{{- $rawImgMatch := findRESubmatch `!\[[^\]]*\]\(([^\s\)]+)` $page.RawContent 1 -}}
 {{- $thumbRes := false -}}
-{{- if $rawImgMatch -}}
-  {{- $firstDest := index (index $rawImgMatch 0) 1 -}}
-  {{- $thumbRes = $page.Resources.GetMatch $firstDest -}}
+{{- with $page.Params.cover -}}
+  {{- $thumbRes = $page.Resources.GetMatch . -}}
 {{- end -}}
 {{- if not $thumbRes -}}
   {{- $thumbRes = $page.Resources.GetMatch "*cover*" -}}
+{{- end -}}
+{{- if not $thumbRes -}}
+  {{- $rawImgMatch := findRESubmatch `!\[[^\]]*\]\(([^\s\)]+)` $page.RawContent 1 -}}
+  {{- if $rawImgMatch -}}
+    {{- $firstDest := index (index $rawImgMatch 0) 1 -}}
+    {{- $thumbRes = $page.Resources.GetMatch $firstDest -}}
+  {{- end -}}
 {{- end -}}
 {{- $fallbackImg := index (findRE "<img[^>]+src=\"([^\"]+)\"" $page.Content) 0 -}}
 {{- $hasThumb := or $thumbRes $fallbackImg -}}
@@ -63,5 +68,13 @@
         {{ $page.Summary | plainify }}
       {{ end }}
     </p>
+
+    {{ with ($page.GetTerms "tags") }}
+    <div class="post-card-tags" aria-label="文章标签">
+      {{ range first 3 . }}
+      <a href="{{ .RelPermalink }}" class="post-inline-tag"># {{ .LinkTitle }}</a>
+      {{ end }}
+    </div>
+    {{ end }}
   </div>
 </article>

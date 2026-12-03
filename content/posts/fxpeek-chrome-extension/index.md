@@ -5,18 +5,22 @@ description: "用纯原生 JS 与 CSS 写一个零依赖 Manifest V3 汇率扩�
 categories: ["工具"]
 tags: ["Chrome 扩展", "Manifest V3", "JavaScript", "开源", "FxPeek"]
 tldr:
-  - "**核心取舍**：纯原生 JS + CSS 实现 `444 KB` 零依赖 Manifest V3 汇率扩展，只申请 `storage` + `alarms` 最小权限，放弃 `tabs` / `cookies` 与前端框架。"
-  - "**四个硬骨头解法**：四层上下文消歧解决裸 `¥` 误判；相邻兄弟节点比对过滤无障碍双轨重复标价；水合擦除触发自愈重挂；拖拽缩放改用 `screenX` 消除视口抖动。"
-  - "**已知边界**：纯本地 DOM 扫描不覆盖 Canvas / 图片内价格；Frankfurter 缺失的 7 种非 ECB 币种改由本地 `fx-pin-snapshots` 快照兜底，严格 0 次多余外网请求。"
+  summary: "用纯原生 JS 和 CSS 写了 444 KB 零依赖的 Manifest V3 汇率扩展 FxPeek，只拿最小权限，重点记录网页自动识别与弹窗交互的工程踩坑。"
+  points:
+    - "**克制架构**：零框架、零构建链路，仅申请 `storage` 与 `alarms` 权限，拒绝 `tabs` 和 `cookies` 越权。"
+    - "**网页识别**：四层语境消歧裸 ¥、兄弟节点比对去重读屏双轨、盖章自愈对抗框架水合擦除，并用 `screenX` 消除拖拽抖动。"
+    - "**离线与边界**：7 种非 ECB 币种走势走本地每日快照实现 0 多余请求，暂不穿透 Canvas 与图片内数字。"
 ---
 
-![FxPeek 在 Google One 定价页自动折算 Google AI 方案价格](google-ai-pro-demo.png "Google One 实景：$4.99 / $19.99 / $99.99 自动挂出人民币微标，点击微标即可展开即时折算浮卡")
+![FxPeek 零依赖 Chrome 汇率扩展主题主图](cover.webp "FxPeek：网页价格自动识别、2+1 三连换算、纯 SVG 走势与最小权限设计")
 
 挑海外 VPS、看 Google AI Pro 这类美元订阅，或者算日区和土区会员价时，你总得切出去算汇率。开计算器、搜实时汇率、敲数字，一页十几个套餐来回切几趟，思路早就碎了。
 
 老问题。我顺手翻过几款现成插件——要么塞进一整套前端框架动辄几兆，要么装上就伸手要 `tabs`、`cookies` 和浏览历史权限。一个只干换算的小工具，不该背这么重的壳。
 
-于是用纯原生 JS 和 CSS 写了 [FxPeek](https://github.com/zhuzhuyule/FxPeek)，基于 [Manifest V3](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)，按 [MIT License](https://opensource.org/license/mit) 开源。打开上面这种 Google One 方案页时，`$19.99/mo` 旁会自动挂出目标币种微标，点一下即可展开折算浮卡并同步到扩展弹窗。
+于是用纯原生 JS 和 CSS 写了 [FxPeek](https://github.com/zhuzhuyule/FxPeek)，基于 [Manifest V3](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)，按 [MIT License](https://opensource.org/license/mit) 开源。比如下面这种 Google One 方案页，`$19.99/mo` 旁会自动挂出目标币种微标，点一下即可展开折算浮卡并同步到扩展弹窗：
+
+![FxPeek 在 Google One 定价页自动折算 Google AI 方案价格](google-ai-pro-demo.webp "Google One 实景：$4.99 / $19.99 / $99.99 自动挂出人民币微标，点击微标即可展开即时折算浮卡")
 
 这篇文章不念说明书，只拆从 v1.3.0 磨到 v1.6.1 的真实取舍和踩坑记录。
 
@@ -80,7 +84,7 @@ tldr:
 
 整条识别与自愈链路压成一张流程图：
 
-![FxPeek 网页价格识别与水合自愈链路](price-pipeline.png "FxPeek 网页价格识别、配额节流与水合擦除自愈全链路")
+![FxPeek 网页价格识别与水合自愈链路](price-pipeline.webp "FxPeek 网页价格识别、配额节流与水合擦除自愈全链路")
 
 整条链路里，真正咬过人的有四个现场问题。
 
@@ -155,7 +159,7 @@ function removeExtensionNode(el) {
 
 网页端稳住后，回头打磨弹窗。原则只有一条——高频信息一眼扫完，绝不靠堆满屏开关伺候用户。
 
-![FxPeek 快捷换算主界面：2+1 三连参照、接缝互换与 Pin 涨跌监控](popup-main.png "快捷换算：2+1 三连智能避重、常用价折叠微条与 Pin 涨跌监控")
+![FxPeek 快捷换算主界面：2+1 三连参照、接缝互换与 Pin 涨跌监控](popup-main.webp "快捷换算：2+1 三连智能避重、常用价折叠微条与 Pin 涨跌监控")
 
 ### 2+1 三连参照与智能避重
 
@@ -225,7 +229,7 @@ await createChromePopoutWindow(targetUrl);
 
 ### `6 Pin + 6 LRU` 与零图表库的纯 SVG 走势
 
-![FxPeek 35 币种汇率一览与目标基准切换](popup-rates.png "汇率一览：35 币种 6 列对齐对照与实时目标基准切换")
+![FxPeek 35 币种汇率一览与目标基准切换](popup-rates.webp "汇率一览：35 币种 6 列对齐对照与实时目标基准切换")
 
 算完一个海外订阅价，你常想盯几天汇率变化。如果历史记录只是一条普通队列，临时查几次价格就把关键条目挤没了。
 

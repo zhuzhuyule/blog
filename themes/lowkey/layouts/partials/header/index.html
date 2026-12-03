@@ -15,6 +15,19 @@
       </div>
     </a>
     <div class="flex items-center gap-1">
+      <button onclick="cycleTheme()" type="button" class="nav-icon-btn" data-theme-toggle aria-label="切换外观模式" title="外观：浅色">
+        <svg data-theme-icon="light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.25"/>
+          <path stroke-linecap="round" d="M12 2.75v2M12 19.25v2M4.75 12h-2M21.25 12h-2M5.46 5.46l1.42 1.42M17.12 17.12l1.42 1.42M18.54 5.46l-1.42 1.42M6.88 17.12l-1.42 1.42"/>
+        </svg>
+        <svg data-theme-icon="dark" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.5 14.5A8.5 8.5 0 019.5 3.5a8.5 8.5 0 1011 11z"/>
+        </svg>
+        <svg data-theme-icon="system" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5"/>
+          <path d="M12 3.5a8.5 8.5 0 010 17V3.5z" fill="currentColor" stroke="none"/>
+        </svg>
+      </button>
       <button onclick="openSearch()" type="button" class="nav-icon-btn" aria-label="搜索">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -72,6 +85,9 @@
         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
       </svg>
       搜索
+    </button>
+    <button onclick="cycleTheme()" type="button" class="mobile-chip" data-theme-chip aria-label="切换外观模式">
+      <span data-theme-chip-label>外观：浅色</span>
     </button>
   </div>
   {{/* TOC 区域：flex-1 填满剩余空间，内容可滚动 */}}

@@ -5,12 +5,14 @@ description: "三年时间，我们与 AI 协作的方式经历了三次本质�
 categories: ["思考"]
 tags: ["AI", "Harness Engineering", "Agent", "工程方法论"]
 tldr:
-  - "**三次跃迁本质**：AI 协作从 `Prompt Engineering`（雕琢怎么问）→ `Context Engineering`（精准喂信息）→ `Harness Engineering`（搭建让 Agent 自主可控运转的工程体系）。"
-  - "**核心公式与机制**：`Agent = Model + Harness`——当模型能力足够强，决定交付上限的不再是单句提示词，而是架构边界、自动化测试、Lint 规则与 CI/CD 反馈环。"
-  - "**落地启示**：人类工程师的角色正从逐行手写代码，转向设计约束护栏与验证闭环，让自主 Agent 在可控轨道上规模化产出。"
+  summary: "AI 协作三年完成了 Prompt → Context → Harness 的三次演进，本质不是堆砌新词，而是模型变强后工程重心从“怎么问”转向“怎么驾驭”。"
+  points:
+    - "**三次演进**：从单轮雕琢提示词，到系统投喂上下文，最终走向用架构约束与反馈机制管住自主执行的 Agent。"
+    - "**核心公式**：`Agent = Model + Harness`——模型决定能力下限，而测试、Lint、权限边界与 CI 决定交付上限。"
+    - "**角色转变**：工程师正从逐行敲代码，转向为自主 Agent 设计护栏、验证标准与自动纠错回路。"
 ---
 
-![Harness Engineering 封面配图](cover.png)
+![Harness Engineering 封面配图](cover.webp)
 
 三年时间，我们与 AI 协作的方式经历了三次本质跃迁：Prompt Engineering → Context Engineering → Harness Engineering。这不是行业在制造焦虑或堆砌新词，而是模型能力每上一个台阶，旧的协作方式就不够用了，我们不得不找到新的方法来驾驭更强大的 AI。
 
@@ -30,7 +32,7 @@ tldr:
 
 从一对一指导，到信息管理，到体系建设。人没变，变的是协作对象的能力越来越强，你需要的管理方式也越来越"系统化"。
 
-![管理进阶的三个阶段（卡尺绘编版）](management_comic.png)
+![管理进阶的三个阶段（卡尺绘编版）](management_comic.webp)
 
 ## 第一阶段：Prompt Engineering（2023）
 
@@ -125,7 +127,7 @@ Harness Engineering 听起来很"工程"，但它的思维方式其实是普适�
 
 回头来看，这三次跃迁其实映射的是一个古老的命题：**当一股力量比你更快、更强、更自主的时候，你怎么让它为你所用？**
 
-![从火焰到蒸汽机（人类驾驭力量的演变）](fire_evolution_comic.png)
+![从火焰到蒸汽机（人类驾驭力量的演变）](fire_evolution_comic.webp)
 
 - 最早人类学会用火，每一刻都得小心翼翼地喂柴，火太小不行，太大也不行。你的每一次输入直接决定输出。这是 **Prompt Engineering**。
 

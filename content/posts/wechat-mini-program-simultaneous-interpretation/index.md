@@ -5,12 +5,14 @@ description: "用官方微信同声传译插件（WechatSI）在原生小程序�
 categories: ["前端"]
 tags: ["微信小程序", "语音合成", "TTS", "uni-app"]
 tldr:
-  - "微信同声传译插件（WechatSI，AppID wx069ba97219f66d99，版本 0.3.5）支持免后端免费朗读，但仅限 zh_CN / en_US 固定默认音色，需多音色或调语速请直接上云 TTS。"
-  - "textToSpeech 单次限 1000 UTF-8 字节（约 330 汉字），须按标点与字节数卡在 900 字节内分段队列播放，并用单例 InnerAudioContext + sessionId 防连点叠音，退出时调 destroySpeaker()。"
-  - "真机避坑：res.filename 临时链接不可持久化缓存；报错 -10002 多为非法控制字符或语种参数异常；iOS 静音键下发声需配置 obeyMuteSwitch: false。"
+  summary: "直接接入官方微信同声传译插件（WechatSI），免后端、零费用给原生小程序与 uni-app 加上中英文人声朗读，并补齐防超限和防叠音封装。"
+  points:
+    - "**选型红线**：正确 AppID 为 `wx069ba97219f66d99`，仅支持 `zh_CN` / `en_US` 固定默认音色，需多音色或调语速请上云 TTS。"
+    - "**生产封装**：按 UTF-8 900 字节标点切段（避开 1000 字节上限），配合单例 `InnerAudioContext` 与 `sessionId` 防连点叠音。"
+    - "**真机排坑**：短效 `filename` 勿缓存，报错 `-10002` 先查控制符与语种，iOS 静音键出声需设 `obeyMuteSwitch: false`。"
 ---
 
-![微信小程序同声传译分段朗读链路](wechatsi-tts-flow.png "WechatSI 文本清洗、UTF-8 字节切分与单例 InnerAudioContext 播放链路")
+![微信小程序同声传译人声朗读主题主图](cover.webp "微信小程序 WechatSI 文本分段队列与免后端神经语音朗读")
 
 给小程序加人声朗读，第一反应往往是接云厂商的 TTS 接口。但真动手一算账就头疼——要配后端签名防泄露密钥、要存音频临时文件、要挂对象存储和域名白名单，一个小工具背上一整套服务端成本。
 
@@ -63,6 +65,8 @@ tldr:
 另一个隐蔽的坑是长度限制。`textToSpeech` 后台限制单次请求在 **1000 字节**以内——注意是 UTF-8 字节，不是字数。一个汉字在 UTF-8 里占 3 字节，按网上流传的“500 字上限”传进去就是 1500 字节，直接报错。稳妥做法是按标点切分，**把单段卡死在 900 字节（约 300 汉字）以内**，串行逐段播放。
 
 下面这份工具模块把单例管理、重播打断、按字节分段队列和销毁清理全包进去了（原生小程序把 `uni` 替换成 `wx` 即可直接跑）：
+
+![微信小程序同声传译分段朗读链路](wechatsi-tts-flow.webp "WechatSI 文本清洗、UTF-8 字节切分与单例 InnerAudioContext 播放链路")
 
 ```javascript
 /* utils/voice.js */

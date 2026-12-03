@@ -5,12 +5,14 @@ description: "客厅一台 2022 年的 MTK 平板停在 Chrome 61，Vue 3 写的
 categories: ["折腾"]
 tags: ["Android", "WebView", "Magisk", "MediaTek", "Root"]
 tldr:
-  - "**痛点与约束**：MediaTek `MT8167`（32 位 ARMv7 / Android 8.1）出厂停在 Chrome 61，Vue 3 页面白屏；替换同时受限于 `framework-res.apk` 包名白名单、系统应用签名校验与 ARMv7 ABI。"
-  - "**落地解法**：选用包名直配的 `com.android.webview` ARMv7 build（Chrome 138），通过 Magisk overlay 挂载并在 `post-fs-data.sh` 注入一次性 fingerprint 哨兵强制 `PackageManager` 重扫与清 OAT 缓存。"
-  - "**回退与适用前提**：全程不改真实 `/system` 分区，一行 `magisk --remove-modules && reboot` 即可无损回退；复用到其他 SoC 前需先核对本机 WebView 白名单。"
+  summary: "用 Magisk 模块与启动早期哨兵脚本，把停在 Chrome 61 的老旧 MTK 安卓 8.1 平板无损升级到 Chrome 138 WebView，全程不动真实系统分区。"
+  points:
+    - "**三重卡点**：同时受限于 32 位 ARMv7 架构、系统包名白名单与旧应用签名连续性校验，多数开源变体直接落选。"
+    - "**破解机制**：用包名直配的 ARMv7 WebView 做 overlay 挂载，在 `post-fs-data.sh` 改写一次性 fingerprint 触发 PackageManager 全量重扫。"
+    - "**无损回退**：真 `/system` 分区原封未动，执行一行 `magisk --remove-modules && reboot` 即可还原出厂状态。"
 ---
 
-![盒子访问 whatismybrowser 显示 "Android WebView 138 on Android (Oreo)"](cover.png "盒子升级后被各检测站正确识别为 Android WebView 138")
+![Android 8.1 平板 WebView 升级 Chrome 138 主题主图](cover.webp "借助 Magisk 无损挂载模块，将 8 年前的老旧 Android WebView 升级为 Chrome 138 内核")
 
 家里客厅一台 2022 年的 [MediaTek MT8167](https://www.mediatek.com/) 7 寸平板，rooted 装着 Android 8.1，挂在墙上做信息看板。想往里塞一些现代的 Web 控制台（[Clash zashboard](https://github.com/Zephyruso/zashboard)、Grafana 之类），加载完只剩一片白——`document.title` 能拿到，DOM 树停在 mount 前。
 
@@ -267,6 +269,8 @@ Valid package com.android.webview (versionName: 138.0.7204.63,
 ```
 
 Chrome 61 → Chrome 138，跨 47 个 Chrome 版本、5 年的 Web 标准更新。`Multiprocess enabled: false` 是好事——单进程 WebView 在 1 GB RAM 板子上更友好。
+
+![盒子访问 whatismybrowser 显示 "Android WebView 138 on Android (Oreo)"](whatismybrowser-verify.webp "盒子升级后被各检测站正确识别为 Android WebView 138")
 
 打开 zashboard 的 URL，整个 Vue 3 应用完整渲染：代理组卡片、节点选择、延迟健康指示点、实时流量。之前在 Chrome 61 上是一片空白，现在跑得完整流畅。这就是替换的全部目的。
 

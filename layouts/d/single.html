@@ -50,6 +50,8 @@
       </div>
     </div>
 
+    {{- partial "single/kiss-tldr.html" . -}}
+
     <section class="article-prose">{{ .Content | emojify }}</section>
 
     {{/* 上一篇 / 下一篇 */}}

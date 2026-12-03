@@ -1,0 +1,52 @@
+{{- /* 标准双层 KISS 核心摘要组件（零 JS 原生 <details>）
+     支持两种 Frontmatter 结构：
+       1. 标准双层（推荐）：
+            tldr:
+              summary: "一句话核心概述（45–75 字）"
+              points:
+                - "**锚点**：..."
+       2. 兼容旧数组格式：
+            tldr:
+              - "..."
+          此时自动回退使用 .Params.description 作为核心概述。
+*/ -}}
+{{- $raw := .Params.tldr -}}
+{{- if $raw -}}
+  {{- $summary := "" -}}
+  {{- $points := slice -}}
+  {{- if reflect.IsMap $raw -}}
+    {{- $summary = index $raw "summary" | default "" -}}
+    {{- $points = index $raw "points" | default (slice) -}}
+  {{- else if reflect.IsSlice $raw -}}
+    {{- $summary = .Params.description | default "" -}}
+    {{- $points = $raw -}}
+  {{- end -}}
+  {{- if or $summary (gt (len $points) 0) -}}
+<details class="kiss-tldr" open>
+  <summary class="kiss-tldr-head">
+    <span class="kiss-tldr-title-wrap">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M3.5 5.75h13M3.5 10h9.5M3.5 14.25h6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <span class="kiss-tldr-title">核心摘要</span>
+      <span class="kiss-tldr-tag">KISS</span>
+    </span>
+    <svg class="kiss-tldr-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M6 8l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </summary>
+  <div class="kiss-tldr-body">
+    {{- with $summary }}
+    <p class="kiss-tldr-summary">{{ . | markdownify }}</p>
+    {{- end }}
+    {{- if gt (len $points) 0 }}
+    <ul class="kiss-tldr-list{{ if $summary }} has-summary{{ end }}">
+      {{- range $points }}
+      <li>{{ . | markdownify }}</li>
+      {{- end }}
+    </ul>
+    {{- end }}
+  </div>
+</details>
+  {{- end -}}
+{{- end -}}

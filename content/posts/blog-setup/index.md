@@ -5,12 +5,14 @@ description: "基于 Hugo + Lowkey 主题 + Tailwind CSS 搭建个人博客，�
 categories: ["折腾"]
 tags: ["Hugo", "Cloudflare", "Tailwind CSS", "博客"]
 tldr:
-  - "**核心架构**：基于 `Hugo` + 深度定制 Lowkey 主题 + `Tailwind CSS`，托管于 Cloudflare Pages，评论走 GitHub Discussions（Giscus），零数据库服务器运维。"
-  - "**关键定制点**：开发环境用 Tailwind Play CDN 规避 Hugo PostCSS 缓存失效，生产走 PostCSS 压缩与指纹构建；访问统计结合 Cloudflare Web Analytics 与 Pages Functions + KV 做防刷与持久化累计。"
-  - "**适用边界**：纯静态构建适合低运维技术写作与个人展示，动态交互（统计、下载跳转）统一由轻量边缘 Functions 承接。"
+  summary: "用 Hugo、深度定制的 Lowkey 主题与 Cloudflare Pages 搭起零数据库运维的个人技术博客，评论和统计全靠 GitHub Discussions 与边缘函数搞定。"
+  points:
+    - "**构建取舍**：开发态用 Tailwind Play CDN 绕开 Hugo PostCSS 缓存坑，生产态走压缩与指纹打包。"
+    - "**动态能力**：评论接 Giscus，阅读量与下载统计走 Cloudflare Web Analytics + Pages Functions + KV 持久化。"
+    - "**维护边界**：纯静态主站配轻边缘接口，适合低运维写作与作品展示，不背重型后台。"
 ---
 
-![Hugo + Cloudflare 博客技术栈](cover.jpg "Hugo + Cloudflare Pages 驱动的技术博客")
+![Hugo + Cloudflare 博客技术栈](cover.webp "Hugo + Cloudflare Pages 驱动的技术博客")
 
 搭建个人博客是程序员的经典折腾项目。这次我选择了 [Hugo](https://gohugo.io/) 作为静态站点生成器，配合 [Lowkey](https://github.com/nixentric/Lowkey-Hugo-Theme) 主题进行深度定制，部署在 [Cloudflare Pages](https://pages.cloudflare.com/) 上，最终打造出一个功能完整、体验流畅的技术博客。本文记录整个搭建过程和关键决策。
 

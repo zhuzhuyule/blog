@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "./dev.sh",
     "check": "node scripts/check-posts.mjs",
+    "gen-audio": "node scripts/gen-audio.mjs",
     "build": "hugo --gc --cleanDestinationDir --minify"
   },
   "repository": {

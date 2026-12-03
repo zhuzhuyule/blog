@@ -5,12 +5,14 @@ description: "厘清 Cloudflare 橙云回源、Standalone Health Checks、Load B
 categories: ["DevOps"]
 tags: ["Cloudflare", "Workers", "负载均衡", "健康检查", "高可用"]
 tldr:
-  - "先分清边界：Standalone Health Checks 只做探活告警不会切流，自动故障转移需走官方 Load Balancing + Monitor（$5/月起）或免费 Cloudflare Workers 边缘脚本。"
-  - "Workers 免费主备切流仅对 GET/HEAD 幂等请求在超时或 5xx 时切往备源，避免对 POST 写操作重放引发双写，回退只需在 Workers Routes 移除子域名绑定。"
-  - "探活防假绿三要点：暴露轻量 /health 校验正文 expected_body（勿用纯 TCP）、为 /health 关闭源站限流防 429 误杀、响应头必带 Cache-Control: no-store 防边缘缓存。"
+  summary: "把 Cloudflare 橙云代理背后的「监控告警」和「自动切流」彻底拆清，给出付费负载均衡与 30 行免费 Workers 故障转移两套实战路径。"
+  points:
+    - "**能力边界**：Standalone Health Checks 仅探活告警不切流，自动容灾需选 Load Balancing（$5/月起）或免费 Workers。"
+    - "**安全切流**：Workers 故障转移仅对 GET/HEAD 幂等请求在超时或 5xx 时切备源，避免 POST 重放引发双写。"
+    - "**探活避坑**：源站暴露轻量 `/health` 校验返回正文、关闭该路径限流防 429 误杀，并响应 `Cache-Control: no-store`。"
 ---
 
-![Cloudflare 边缘回源与健康检查故障转移架构](cf-health-failover.png "Cloudflare 边缘回源、定期探活与主备自动切换架构")
+![Cloudflare 边缘橙云回源与主备自动故障转移主题主图](cover.webp "Cloudflare 橙云代理、定期健康检查与主备自动切流")
 
 把业务源站藏在 [Cloudflare](https://developers.cloudflare.com/) 橙云后面只是第一步。真正让人睡不安稳的，是半夜主服务器挂了——域名还指着死掉的 IP，访客刷出一屏 522 超时，你得爬起来手动改 DNS 记录。
 
@@ -44,6 +46,8 @@ Cloudflare 控制台里跟“转发”和“健康检查”沾边的功能有四
 流量走 Cloudflare 橙云（Proxied）代理后，结构变了。访客解析到的始终是 Cloudflare 边缘节点 IP，源站地址只保存在边缘配置里。
 
 > 无论背后换的是 Load Balancing 池里的健康节点，还是 Workers 改写的回源地址，访客端完全无感知——**零 DNS 传播延迟，切完立刻生效**。
+
+![Cloudflare 边缘回源与健康检查故障转移架构](cf-health-failover.webp "Cloudflare 边缘回源、定期探活与主备自动切换架构")
 
 ## 路线 A：官方 Load Balancing + Monitor 标准配置
 
