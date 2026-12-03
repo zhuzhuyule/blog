@@ -14,18 +14,16 @@
   {{- end -}}
 {{- end -}}
 {{- $hasAudio := ne $audioSrc "" -}}
-{{- $enableOnlineTts := site.Params.enableOnlineTts | default false -}}
-{{- if or $hasAudio $enableOnlineTts -}}
 {{- $defaultVoice := site.Params.audioVoiceLabel | default "云希" -}}
 {{- $voiceName := $page.Params.audio_voice | default $defaultVoice -}}
-{{- $badgeLabel := cond $hasAudio (printf "AI · %s" $voiceName) (printf "TTS · %s" $voiceName) -}}
+{{- $badgeLabel := cond $hasAudio (printf "AI · %s" $voiceName) "浏览器朗读" -}}
 <section
   class="article-audio-card{{ if eq $variant "mobile" }} is-mobile-audio{{ end }}"
   data-article-audio
   data-audio-src="{{ $audioSrc }}"
   data-audio-title="{{ $page.Title }}"
   data-audio-voice="{{ $voiceName }}"
-  data-audio-mode="{{ if $hasAudio }}prebuilt{{ else }}tts{{ end }}"
+  data-audio-mode="{{ if $hasAudio }}prebuilt{{ else }}speech{{ end }}"
   aria-label="听文章"
 >
   <div class="audio-card-head">
@@ -56,8 +54,8 @@
       <span class="audio-hover-tip" data-audio-tip aria-hidden="true">00:00</span>
     </div>
     <div class="audio-time-row">
-      <span class="audio-time-cur" data-audio-cur>00:00</span>
-      <span class="audio-time-total" data-audio-total>{{ if $hasAudio }}--:--{{ else }}按段合成{{ end }}</span>
+      <span class="audio-time-cur" data-audio-cur>{{ if $hasAudio }}00:00{{ else }}就绪{{ end }}</span>
+      <span class="audio-time-total" data-audio-total>{{ if $hasAudio }}--:--{{ else }}按段朗读{{ end }}</span>
     </div>
   </div>
 
@@ -127,4 +125,3 @@
 
   <div class="audio-status-line hidden" data-audio-status></div>
 </section>
-{{- end -}}
