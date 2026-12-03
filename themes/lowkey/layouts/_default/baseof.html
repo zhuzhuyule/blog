@@ -518,32 +518,7 @@
         });
       })();
 
-      /* 屏外剩余正文块与文末相邻文章平滑渐现（首屏内容零延迟直出，绝不拖慢 LCP） */
-      (function setupScrollReveal() {
-        if (!('IntersectionObserver' in window)) return;
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        var targets = document.querySelectorAll('.article-prose > h2, .article-prose > figure, .article-prose > table, .article-prose > .code-block, .post-nav, .post-copyright');
-        if (!targets.length) return;
-        var viewH = window.innerHeight || 900;
-        var pending = [];
-        targets.forEach(function(el) {
-          var rect = el.getBoundingClientRect();
-          if (rect.top > viewH + 24) {
-            el.classList.add('reveal-block');
-            pending.push(el);
-          }
-        });
-        if (!pending.length) return;
-        var revIo = new IntersectionObserver(function(entries) {
-          entries.forEach(function(entry) {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('is-revealed');
-              revIo.unobserve(entry.target);
-            }
-          });
-        }, { rootMargin: '0px 0px -36px 0px', threshold: 0.01 });
-        pending.forEach(function(el) { revIo.observe(el); });
-      })();
+      /* 正文块严格跟随原生滚动 1:1 移动，避免 translateY 滚动渐现造成的果冻上下弹跳感 */
 
       /* Giscus 评论区：滚至距底 400px 内才动态挂载第三方脚本 + 骨架屏无缝过渡 */
       var giscusBox = document.getElementById('giscus-comment-box');
@@ -685,29 +660,30 @@
         });
       });
 
-      /* TOC 层级序号、当前章节组联动高亮 + 顶部阅读进度条 + 回到顶部圆形进度环 */
+      /* TOC 层级序号、单 rAF 合批滚动联动（零布局抖动 + 仅切换章节时更新 DOM） */
       var tocNav = document.getElementById('toc-nav');
+      var tocScrollBox = document.getElementById('toc-scroll-body') || (tocNav && tocNav.closest('.toc-sidebar'));
       var progressPct = document.getElementById('toc-progress-pct');
       var progressBar = document.getElementById('reading-progress-bar');
       var ringFill = document.getElementById('btt-ring-fill');
+      var readingDockEl = document.getElementById('reading-dock');
       var RING_CIRC = 72.26;
+      var cachedDocH = 0;
+      var lastPct = -1;
+      var lastDockVisible = null;
+      var lastActiveLink = null;
+      var lastActiveTopLi = null;
+      var topItems = [];
+      var headings = [];
 
-      function updateReadingPct() {
-        var docH = document.documentElement.scrollHeight - window.innerHeight;
-        var ratio = docH > 0 ? Math.min(1, Math.max(0, window.scrollY / docH)) : 0;
-        var pct = Math.round(ratio * 100);
-        if (progressPct) progressPct.textContent = pct + '%';
-        if (progressBar) progressBar.style.width = pct + '%';
-        if (ringFill) ringFill.style.strokeDashoffset = (RING_CIRC * (1 - ratio)).toFixed(2);
+      function refreshDocMetrics() {
+        cachedDocH = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       }
-      if (progressPct || progressBar || ringFill) {
-        window.addEventListener('scroll', updateReadingPct, { passive: true });
-        updateReadingPct();
-      }
+      refreshDocMetrics();
 
       if (tocNav) {
         /* 自动为 TOC 注入清晰层级序号（1 / 1.1）与圆点结构 */
-        var topItems = tocNav.querySelectorAll('#TableOfContents > ul > li');
+        topItems = tocNav.querySelectorAll('#TableOfContents > ul > li');
         topItems.forEach(function(li, idx) {
           var h2Num = idx + 1;
           var topLink = li.querySelector(':scope > a');
@@ -752,44 +728,83 @@
         });
 
         var tocLinks = tocNav.querySelectorAll('#TableOfContents a');
-        var headings = [];
         tocLinks.forEach(function(link) {
           var href = link.getAttribute('href') || '';
           if (!href.startsWith('#')) return;
           var id = decodeURIComponent(href.slice(1));
           var el = document.getElementById(id);
-          if (el) headings.push({ el: el, link: link });
+          if (el) headings.push({ el: el, link: link, topLi: link.closest('#TableOfContents > ul > li') });
         });
+      }
+
+      var scrollRafId = 0;
+      function runScrollFrame() {
+        scrollRafId = 0;
+        var sy = window.scrollY;
+
+        /* 1. 阅读进度（GPU scaleX，零布局回流） */
+        if (progressPct || progressBar || ringFill) {
+          if (cachedDocH <= 0) refreshDocMetrics();
+          var ratio = cachedDocH > 0 ? Math.min(1, Math.max(0, sy / cachedDocH)) : 0;
+          var pct = Math.round(ratio * 100);
+          if (progressPct && pct !== lastPct) {
+            lastPct = pct;
+            progressPct.textContent = pct + '%';
+          }
+          if (progressBar) progressBar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+          if (ringFill) ringFill.style.strokeDashoffset = (RING_CIRC * (1 - ratio)).toFixed(2);
+        }
+
+        /* 2. 底部悬浮阅读栏显隐（仅状态变化时改 DOM） */
+        if (readingDockEl) {
+          var shouldShow = sy > 260;
+          if (shouldShow !== lastDockVisible) {
+            lastDockVisible = shouldShow;
+            readingDockEl.classList.toggle('opacity-0', !shouldShow);
+            readingDockEl.classList.toggle('pointer-events-none', !shouldShow);
+            readingDockEl.classList.toggle('opacity-100', shouldShow);
+          }
+        }
+
+        /* 3. TOC 激活章节同步（仅跨章节时修改类与滚动目录，零多余 reflow） */
         if (headings.length) {
-          function updateTocActive() {
-            var viewH = window.innerHeight;
-            var current = null;
-            for (var i = headings.length - 1; i >= 0; i--) {
-              if (headings[i].el.getBoundingClientRect().top <= viewH * 0.24) {
-                current = headings[i];
-                break;
-              }
+          var threshold = window.innerHeight * 0.24;
+          var current = headings[0];
+          for (var i = headings.length - 1; i >= 0; i--) {
+            if (headings[i].el.getBoundingClientRect().top <= threshold) {
+              current = headings[i];
+              break;
             }
-            if (!current) current = headings[0];
-            tocLinks.forEach(function(l) { l.classList.remove('toc-active'); });
-            topItems.forEach(function(li) { li.classList.remove('toc-group-active'); });
-            if (current) {
-              current.link.classList.add('toc-active');
-              var parentTopLi = current.link.closest('#TableOfContents > ul > li');
-              if (parentTopLi) parentTopLi.classList.add('toc-group-active');
-              /* 目录超长时平滑保持激活项在可视区内 */
-              var scrollBox = document.getElementById('toc-scroll-body') || tocNav.closest('.toc-sidebar');
-              if (scrollBox && scrollBox.scrollHeight > scrollBox.clientHeight) {
-                var linkTop = current.link.offsetTop - scrollBox.offsetTop;
-                var targetScroll = linkTop - scrollBox.clientHeight * 0.4;
-                scrollBox.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
+          }
+          if (current && current.link !== lastActiveLink) {
+            if (lastActiveLink) lastActiveLink.classList.remove('toc-active');
+            if (lastActiveTopLi && lastActiveTopLi !== current.topLi) {
+              lastActiveTopLi.classList.remove('toc-group-active');
+            }
+            current.link.classList.add('toc-active');
+            if (current.topLi) current.topLi.classList.add('toc-group-active');
+            lastActiveLink = current.link;
+            lastActiveTopLi = current.topLi;
+
+            if (tocScrollBox && tocScrollBox.scrollHeight > tocScrollBox.clientHeight) {
+              var linkTop = current.link.offsetTop - tocScrollBox.offsetTop;
+              var curTop = tocScrollBox.scrollTop;
+              var boxH = tocScrollBox.clientHeight;
+              if (linkTop < curTop + 24 || linkTop > curTop + boxH - 48) {
+                tocScrollBox.scrollTo({ top: Math.max(0, linkTop - boxH * 0.4), behavior: 'smooth' });
               }
             }
           }
-          window.addEventListener('scroll', updateTocActive, { passive: true });
-          updateTocActive();
         }
       }
+
+      function onScrollThrottled() {
+        if (!scrollRafId) scrollRafId = requestAnimationFrame(runScrollFrame);
+      }
+      window.addEventListener('scroll', onScrollThrottled, { passive: true });
+      window.addEventListener('resize', function() { refreshDocMetrics(); onScrollThrottled(); }, { passive: true });
+      window.addEventListener('load', function() { refreshDocMetrics(); onScrollThrottled(); }, { passive: true });
+      runScrollFrame();
 
       /* 访问统计（< 10 或冷启动为 0 时隐藏） */
       var STATS_TTL = 5 * 60 * 1000;
@@ -898,27 +913,15 @@
         readingDock.style.left = '';
         readingDock.style.right = '';
       }
-      function updateReadingDockVisibility() {
-        if (!readingDock) return;
-        if (window.scrollY > 260) {
-          readingDock.classList.remove('opacity-0', 'pointer-events-none');
-          readingDock.classList.add('opacity-100');
-        } else {
-          readingDock.classList.add('opacity-0', 'pointer-events-none');
-          readingDock.classList.remove('opacity-100');
-        }
-      }
       syncReadingDockAlign();
       window.addEventListener('resize', syncReadingDockAlign, { passive: true });
       var sheetEl = document.querySelector('.page-sheet');
       if (sheetEl) {
-        sheetEl.addEventListener('transitionend', syncReadingDockAlign);
+        sheetEl.addEventListener('transitionend', function() { syncReadingDockAlign(); refreshDocMetrics(); });
         if ('ResizeObserver' in window) {
-          new ResizeObserver(syncReadingDockAlign).observe(sheetEl);
+          new ResizeObserver(function() { syncReadingDockAlign(); refreshDocMetrics(); }).observe(sheetEl);
         }
       }
-      window.addEventListener('scroll', updateReadingDockVisibility, { passive: true });
-      updateReadingDockVisibility();
 
       /* 全站搜索 */
       var input = document.getElementById('search-input');
