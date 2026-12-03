@@ -99,6 +99,7 @@
   {{ end }}
 </div>
 
-<script defer src="/js/article-audio.js?v=2"></script>
+{{- $audioJs := resources.Get "js/article-audio.js" | minify | fingerprint -}}
+<script defer src="{{ $audioJs.RelPermalink }}" integrity="{{ $audioJs.Data.Integrity }}"></script>
 
 {{ end }}

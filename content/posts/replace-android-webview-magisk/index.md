@@ -274,7 +274,7 @@ Chrome 61 → Chrome 138，跨 47 个 Chrome 版本、5 年的 Web 标准更新�
 
 打开 zashboard 的 URL，整个 Vue 3 应用完整渲染：代理组卡片、节点选择、延迟健康指示点、实时流量。之前在 Chrome 61 上是一片空白，现在跑得完整流畅。这就是替换的全部目的。
 
-![同样的 zashboard URL，在 Chrome 138 下完整渲染](zashboard-verify.png "Vue 3 应用全部正常：代理组、节点、延迟、流量统计")
+![同样的 zashboard URL，在 Chrome 138 下完整渲染](zashboard-verify.webp "Vue 3 应用全部正常：代理组、节点、延迟、流量统计")
 
 ## 回退
 

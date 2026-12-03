@@ -65,21 +65,7 @@
 <meta name="twitter:description" content="{{ if .IsPage }}{{ or .Params.description (.Summary | plainify | truncate 200) }}{{ else }}{{ .Site.Params.description }}{{ end }}" />
 
 <link rel="icon" type="image/x-icon" href="{{ $favicon.RelPermalink }}" />
-
-<script>
-(function(){
-  var root = document.documentElement;
-  root.classList.remove('dark');
-  root.setAttribute('data-theme-mode', 'light');
-
-  /* 三级页面宽度：1档(980px) / 2档默认(1180px) / 3档宽屏(1420px) */
-  var tierMap = { 1: '980px', 2: '1180px', 3: 'min(1420px, calc(100vw - 32px))' };
-  var tier = parseInt(localStorage.getItem('blogWidthTier'), 10);
-  if (tier !== 1 && tier !== 2 && tier !== 3) tier = 2;
-  root.setAttribute('data-width-tier', String(tier));
-  root.style.setProperty('--site-width', tierMap[tier]);
-})();
-</script>
+<link rel="preload" href="/fonts/allo-variable-friendly.woff2" as="font" type="font/woff2" crossorigin />
 
 {{ if .Site.Config.Services.GoogleAnalytics.ID }}
 <script defer src="https://www.googletagmanager.com/gtag/js?id={{ .Site.Config.Services.GoogleAnalytics.ID }}"></script>

@@ -4,8 +4,11 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
 
-# 带内容指纹的 CSS、字体、头像与 WebP 静态资产：1 年不可变强缓存（二次访问零 304 往返）
+# 带内容指纹的 CSS、JS、字体、头像与 WebP 静态资产：1 年不可变强缓存（二次访问零 304 往返）
 /css/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/js/*
   Cache-Control: public, max-age=31536000, immutable
 
 /fonts/*
