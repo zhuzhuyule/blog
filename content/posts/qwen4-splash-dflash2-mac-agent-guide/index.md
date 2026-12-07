@@ -12,7 +12,7 @@ tldr:
     - "**Agent 常驻边界**：交互窗口锁在 128K–256K（80.1K 会话历史近 100% 命中，解码达 198.9 tok/s），需读图时切 `nace` 4-bit 即可 1.08 秒直出。"
 ---
 
-![千问 4 从 45 tok/s 提速至 107 tok/s 对比主题主图](cover.webp "千问 4（Qwen4）在 M3 Max 64G 上经 Splash 与 DFlash2 加速：从初始 45 tok/s 跃升至 107 tok/s")
+![M3 Max 64G 跑满千问 4：优化前 45 tok/s 与优化后 107 tok/s 性能翻倍概览图](cover.webp "M3 Max 64G 运行 Splash + DFlash2 前后速率对比与核心结论总览")
 
 硬盘缓存里躺着一份 34 GB 的 [`orcarouter/Qwen4-35B-A3B-abliterated-MLX`](https://huggingface.co/orcarouter/Qwen4-35B-A3B-abliterated-MLX) 混合精度权重。前两天测它时差点把它直接删掉。
 
@@ -31,8 +31,6 @@ tldr:
 - **推理引擎**：`Splash 1.7.7`（纯 C++/Metal）
 - **主力权重**：`orcarouter/Qwen4-35B-A3B-abliterated-MLX`（6-bit 混合精度，`34 GB`）
 - **投机草稿**：`RadixArk/Qwen4-35B-A3B-Dflash2`（块扩散草稿，`754 MB`）
-
-![M3 Max 64G 跑满千问 4：优化前 45 tok/s 与优化后 107 tok/s 性能翻倍概览图](speed-overview-card.webp "M3 Max 64G 运行 Splash + DFlash2 前后速率对比与核心结论总览")
 
 ## 内存分层与块扩散：它到底做对了什么
 
